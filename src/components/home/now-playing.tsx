@@ -1,6 +1,6 @@
 import { ArrowUpRight, Music2 } from 'lucide-react'
-import { ExternalLink } from './external-link'
-import { useNowPlaying } from '../hooks/use-now-playing'
+import { ExternalLink } from '../shared/external-link'
+import { useNowPlaying } from '../../hooks/use-now-playing'
 
 export function NowPlaying() {
   const track = useNowPlaying()

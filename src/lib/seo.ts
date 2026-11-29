@@ -3,7 +3,9 @@ import { projects, type Project } from '../data/projects'
 export const siteUrl = 'https://luqueee.dev'
 export const socialImage = `${siteUrl}/og.png`
 
-export type PagePath = '/' | '/projects' | '/experience/kenabot' | Project['path']
+export type PagePath = '/' | '/projects' | '/blog' | `/blog/${string}` | '/experience/kenabot' | Project['path']
+export type BlogPost = { slug: string; title: string; description: string; date: string }
+export type PageMetadata = { title: string; description: string }
 
 export const pages = {
   '/': {
@@ -14,6 +16,10 @@ export const pages = {
     title: 'Projects — luqueee',
     description: 'Explore Mole, Kivgraph, and my research on serving Qwen3.8-27B on a single NVIDIA A10 with llamAmpere.',
   },
+  '/blog': {
+    title: 'Blog — luqueee',
+    description: 'Notes on building software, developer tools, and the details that make them work.',
+  },
   '/experience/kenabot': {
     title: 'Kenabot — Experience — luqueee',
     description: 'My work as part of the Kenabot team, on a multipurpose Discord bot in 300,000+ servers: frontend, backend and infrastructure.',
@@ -22,17 +28,27 @@ export const pages = {
     project.path,
     { title: `${project.name} — Projects — luqueee`, description: project.articleDescription },
   ])),
-} as Record<PagePath, { title: string; description: string }>
+} as Record<string, PageMetadata>
 
-export function isPagePath(path: string): path is PagePath {
-  return Object.hasOwn(pages, path)
+export function pageMetadata(path: PagePath, posts: readonly BlogPost[] = []): PageMetadata {
+  const post = posts.find((item) => path === `/blog/${item.slug}`)
+  return post
+    ? { title: `${post.title} — Blog — luqueee`, description: post.description }
+    : pages[path]
+}
+
+export function isPagePath(path: string, posts: readonly BlogPost[] = []): path is PagePath {
+  return Object.hasOwn(pages, path) || posts.some((post) => path === `/blog/${post.slug}`)
 }
 
 export function pageUrl(path: PagePath) {
   return `${siteUrl}${path === '/' ? '/' : `${path}/`}`
 }
 
-export function structuredData(path: PagePath) {
+export function structuredData(path: PagePath, posts: readonly BlogPost[] = []) {
+  const page = pageMetadata(path, posts)
+  const project = projects.find((item) => item.path === path)
+  const post = posts.find((item) => path === `/blog/${item.slug}`)
   if (path === '/') {
     return [
       {
@@ -59,11 +75,11 @@ export function structuredData(path: PagePath) {
     url: pageUrl('/projects'),
     mainEntity: {
       '@type': 'ItemList',
-      itemListElement: projects.map((project, index) => ({
+      itemListElement: projects.map((item, index) => ({
         '@type': 'ListItem',
         position: index + 1,
-        name: project.name,
-        url: pageUrl(project.path),
+        name: item.name,
+        url: pageUrl(item.path),
       })),
     },
   }]
@@ -71,25 +87,42 @@ export function structuredData(path: PagePath) {
   if (path === '/experience/kenabot') return [{
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
-    headline: pages[path].title,
-    description: pages[path].description,
+    headline: page.title,
+    description: page.description,
     url: pageUrl(path),
     author: { '@type': 'Person', name: 'luqueee', url: siteUrl },
   }]
 
-  const project = projects.find((item) => item.path === path)!
+  if (path === '/blog') return [{
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: pages[path].title,
+    url: pageUrl(path),
+  }]
+
+  if (post) return [{
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: post.description,
+    datePublished: post.date,
+    inLanguage: 'en',
+    url: pageUrl(path),
+    author: { '@type': 'Person', name: 'luqueee', url: siteUrl },
+  }]
+
   return [{
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
-    headline: pages[path].title,
-    description: pages[path].description,
+    headline: page.title,
+    description: page.description,
     url: pageUrl(path),
     author: { '@type': 'Person', name: 'luqueee', url: siteUrl },
     about: {
       '@type': 'SoftwareApplication',
-      name: project.name,
-      url: project.website,
-      codeRepository: project.repository,
+      name: project!.name,
+      url: project!.website,
+      codeRepository: project!.repository,
     },
   }]
 }
@@ -98,14 +131,14 @@ function escapeAttribute(value: string) {
   return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 }
 
-export function metadataMarkup(path: PagePath) {
-  const { title, description } = pages[path]
+export function metadataMarkup(path: PagePath, posts: readonly BlogPost[] = []) {
+  const { title, description } = pageMetadata(path, posts)
   const tags = [
     `<title>${escapeAttribute(title)}</title>`,
     `<meta name="description" content="${escapeAttribute(description)}" />`,
     `<link rel="canonical" href="${pageUrl(path)}" />`,
     '<meta name="robots" content="index, follow" />',
-    `<meta property="og:type" content="${path.startsWith('/projects/') || path.startsWith('/experience/') ? 'article' : 'website'}" />`,
+    `<meta property="og:type" content="${path.startsWith('/projects/') || path.startsWith('/experience/') || path.startsWith('/blog/') ? 'article' : 'website'}" />`,
     '<meta property="og:site_name" content="luqueee" />',
     '<meta property="og:locale" content="en_US" />',
     `<meta property="og:title" content="${escapeAttribute(title)}" />`,
@@ -119,7 +152,7 @@ export function metadataMarkup(path: PagePath) {
     `<meta name="twitter:title" content="${escapeAttribute(title)}" />`,
     `<meta name="twitter:description" content="${escapeAttribute(description)}" />`,
     `<meta name="twitter:image" content="${socialImage}" />`,
-    `<script type="application/ld+json">${JSON.stringify(structuredData(path)).replaceAll('<', '\\u003c')}</script>`,
+    `<script type="application/ld+json">${JSON.stringify(structuredData(path, posts)).replaceAll('<', '\\u003c')}</script>`,
   ]
   return `<!-- SEO_START -->\n    ${tags.join('\n    ')}\n    <!-- SEO_END -->`
 }

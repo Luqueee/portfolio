@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Reveal } from './reveal'
+import { Reveal } from '../shared/reveal'
 
 type SectionProps = {
   index: string

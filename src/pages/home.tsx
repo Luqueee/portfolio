@@ -1,13 +1,13 @@
 import { ArrowUpRight, Github, Instagram, Mail } from 'lucide-react'
 import { Link } from 'react-router'
 import { email, everydayTechnologies, experience, socialLinks } from '../data/profile'
-import { ExternalLink } from '../components/external-link'
-import { Lead, PageContent, PageHeading } from '../components/page'
-import { ProjectList } from '../components/project-list'
-import { Section } from '../components/section'
-import { TechnologyLabel } from '../components/technology-label'
-import { KenabotFeature } from '../components/kenabot-feature'
-import { NowPlaying } from '../components/now-playing'
+import { ExternalLink } from '../components/shared/external-link'
+import { Lead, PageContent, PageHeading } from '../components/shared/page'
+import { ProjectList } from '../components/home/project-list'
+import { Section } from '../components/home/section'
+import { TechnologyLabel } from '../components/home/technology-label'
+import { KenabotFeature } from '../components/experience/kenabot/feature'
+import { NowPlaying } from '../components/home/now-playing'
 
 const contacts = Object.values(socialLinks)
 const socialIcons = { github: Github, instagram: Instagram, email: Mail }

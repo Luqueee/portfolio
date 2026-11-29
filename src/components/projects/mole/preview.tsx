@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { ExternalLink } from './external-link'
+import { ExternalLink } from '../../shared/external-link'
 
 export function MolePreview() {
   return (

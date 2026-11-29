@@ -6,12 +6,16 @@ import { Projects } from '../pages/projects'
 import { KenabotArticle } from '../pages/kenabot-article'
 import { ProjectArticle } from '../pages/project-article'
 import { projects } from '../data/projects'
-import type { PagePath } from '../lib/seo'
+import { posts, type PagePath } from './seo'
+import { BlogIndex } from '../pages/blog'
+import { BlogArticle } from '../pages/blog-article'
 
 // The browser and prerenderer consume the same page definitions.
 export const pageRoutes: { path: PagePath; element: ReactElement }[] = [
   { path: '/', element: <Home /> },
   { path: '/projects', element: <Projects /> },
+  { path: '/blog', element: <BlogIndex posts={posts} /> },
+  ...posts.map((post) => ({ path: `/blog/${post.slug}` as const, element: <BlogArticle post={post} posts={posts} /> })),
   { path: '/experience/kenabot', element: <KenabotArticle /> },
   ...projects.map((project) => ({ path: project.path, element: <ProjectArticle project={project} /> })),
 ]

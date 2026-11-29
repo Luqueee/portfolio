@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DiagramCanvas, DiagramNode, DiagramWire } from './diagram-primitives'
+import { DiagramCanvas, DiagramNode, DiagramWire } from '../diagram-primitives'
 
 export function KivgraphPublicationDiagram() {
   const [generation, setGeneration] = useState(1)

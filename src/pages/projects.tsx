@@ -1,6 +1,6 @@
-import { BackLink, Eyebrow, Lead, PageContent, PageHeading } from '../components/page'
-import { ProjectList } from '../components/project-list'
-import { Reveal } from '../components/reveal'
+import { BackLink, Eyebrow, Lead, PageContent, PageHeading } from '../components/shared/page'
+import { ProjectList } from '../components/home/project-list'
+import { Reveal } from '../components/shared/reveal'
 
 export function Projects() {
   return (

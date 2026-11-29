@@ -13,17 +13,17 @@ bun install
 bun run dev
 ```
 
-`bun run build` checks TypeScript, builds the client and prerenders `/`, `/projects/`, `/projects/mole/`, `/projects/kivgraph/`, and `/projects/qwen-a10/` into `dist/`. All five pages have readable HTML before JavaScript executes. `bun run preview` serves the production output locally.
+`bun run build` checks TypeScript, builds the client, and prerenders the routes defined in `src/app/routes.tsx`, including published blog posts, into `dist/`. Pages have readable HTML before JavaScript executes. `bun run preview` serves the production output locally.
 
 ## Architecture and styling
 
 - `src/main.tsx`: browser bootstrap; hydrate known prerendered routes and render unknown-path fallbacks without hydrating unrelated HTML.
-- `src/app/`: shared route definitions, site layout, and client metadata updates. `routes.tsx` is the source of truth for both browser routing and prerendering.
-- `src/pages/`: Home, Projects, and ProjectArticle views.
-- `src/components/`: reusable page typography, sections, reveal behavior, project list, technology labels, and external links; `layout/` contains the header and footer.
+- `src/app/`: shared route definitions, site layout, and client metadata updates. `routes.tsx` supplies browser routes and prerendering; `seo.ts` composes the published blog catalog with the metadata functions.
+- `src/pages/`: route-level Home, Projects, Blog, and article views.
+- `src/components/`: grouped by purpose: `blog/`, `diagrams/` (Mole, Kivgraph, Kenabot and shared primitives), `projects/`, `experience/`, `home/`, `shared/`, and `layout/`.
 - `src/data/`: project catalog, Markdown article imports, profile, technologies, experience, and contact links.
 - `src/hooks/`: route-driven scrolling and viewport reveal effects, with observer/listener cleanup and reduced-motion support.
-- `src/lib/seo.ts`: metadata and structured-data generation.
+- `src/lib/seo.ts`: metadata and structured-data generation, parameterized by published blog posts.
 - `content/projects/`: article content, independent of the presentation layer.
 
 Tailwind runs through `@tailwindcss/vite`; component styling lives in utility classes alongside the markup. `src/styles.css` contains the Tailwind import, shared `@theme` typography/color/easing tokens, global base styles, and keyframes/view transitions only. There is no component stylesheet or `@apply` layer. Project list class names remain semantic hooks, not styling selectors.
@@ -59,21 +59,21 @@ The endpoint returns `{ track: null }` for inactive/unsupported playback, `503` 
 
 Mole, Kivgraph, and Qwen on A10 each have a Markdown article in `content/projects/`. Edit `mole.md`, `kivgraph.md`, or `qwen-a10.md` to change the story, then rebuild; use `##` for article sections because the page supplies its own `h1`. The project title, short summary, canonical path, and SEO description live in `src/data/projects.ts`. `src/data/articles.ts` imports the Markdown files as raw text and `src/pages/project-article.tsx` renders them with `react-markdown`, while `scripts/prerender.ts` produces static HTML for direct links and crawlers. Project names on the home and projects pages link to these stories; Website/Documentation and GitHub remain external links. An optional `websiteLabel` customizes the external resource label for projects without a standalone website.
 
-For another project, add its data in `src/data/projects.ts`, its Markdown file and import in `src/data/articles.ts`, and its canonical URL in `public/sitemap.xml`. The typed article map requires content for every project slug. Client routes and prerendered pages are generated from the same project-backed route definitions.
+For another project, add its data in `src/data/projects.ts` and its Markdown file and import in `src/data/articles.ts`. The typed article map requires content for every project slug. Client routes, prerendered pages, and the production sitemap are generated from the same project-backed route definitions.
 
 The Qwen on A10 story documents the [qwen38-a10-llamampere repository](https://github.com/Luqueee/qwen38-a10-llamampere), including the NaN-tic internship context, Tryton quality task, frozen inference replay, final configuration, and measurement limits. Its linked documentation and archived comparison are the sources for performance claims; distinguish historical experiments from the final serving spec when updating the article.
 
-Mole's story explains its purpose before detailing how it works. Seven inline `[mole-diagram:kind]` paragraphs in `content/projects/mole.md` render native figures through `src/components/mole-article-diagram.tsx`: TCP traffic, startup, discovery, recovery, local operations/logs, clipboard HTTP and delivery. Shared SVG primitives provide rounded icon badges, custom browser/service/server glyphs, the existing Mole brand icon, and curved or rounded connectors with directional endpoints. Local/remote regions use subtle theme-based gradients instead of dotted frames; packet paths follow the same curves as their wires. Typography and colors inherit the portfolio theme, with distinct mobile layouts. There is no diagram image, iframe, standalone viewer, component explorer or global mesh.
+Mole's story explains its purpose before detailing how it works. Seven inline `[mole-diagram:kind]` paragraphs in `content/projects/mole.md` render native figures through `src/components/diagrams/mole/article-diagram.tsx`: TCP traffic, startup, discovery, recovery, local operations/logs, clipboard HTTP and delivery. Shared SVG primitives provide rounded icon badges, custom browser/service/server glyphs, the existing Mole brand icon, and curved or rounded connectors with directional endpoints. Local/remote regions use subtle theme-based gradients instead of dotted frames; packet paths follow the same curves as their wires. Typography and colors inherit the portfolio theme, with distinct mobile layouts. There is no diagram image, iframe, standalone viewer, component explorer or global mesh.
 
 Desktop traffic regions have equal dimensions, centered headings and symmetric node positions. Keep operation-branch labels clear of the curves and the log flow on its own vertically separated row; check text/text and text/wire intersections on both responsive layouts when changing coordinates.
 
 `src/data/mole-diagram-sources.ts` records inspected implementation ranges from Mole's `main` at `8ceb33fe75b468efb86624685d8a4e4f4dd794ee`. Each figure exposes its pinned source links under a closed disclosure. Refresh the revision and citations together when updating claims. Keep clipboard HTTP separate from SSH, optional admin separate from forwarding, text/logfmt logs separate from JSON status, and fallback discovery transports separate from the shared forwarding client.
 
-`src/components/mole-traffic-simulation.tsx` uses the deterministic reducer in `src/lib/mole-simulation.ts`, not real processes, requests, probes or telemetry. The local/remote topology supports play/pause, single steps, reset, finite request/response packet travel, service changes, SSH interruption/recovery and handled-signal shutdown. Additional setups and step explanations stay in closed disclosures. Auto-discovery, explicit pins and fallback probes retain their different reconciliation rules. Playback settles at stable running or stopped and pauses when the page is hidden; reduced-motion mode shows a static destination instead of packet travel. Setup/reconnect assume success; neither request replay nor graceful Windows forced termination is promised.
+`src/components/diagrams/mole/traffic-simulation.tsx` uses the deterministic reducer in `src/lib/mole-simulation.ts`, not real processes, requests, probes or telemetry. The local/remote topology supports play/pause, single steps, reset, finite request/response packet travel, service changes, SSH interruption/recovery and handled-signal shutdown. Additional setups and step explanations stay in closed disclosures. Auto-discovery, explicit pins and fallback probes retain their different reconciliation rules. Playback settles at stable running or stopped and pauses when the page is hidden; reduced-motion mode shows a static destination instead of packet travel. Setup/reconnect assume success; neither request replay nor graceful Windows forced termination is promised.
 
 Run `bun test tests/mole-simulation.test.ts` for consumer-visible boundaries: authoritative pruning, fallback retention/addition, explicit pins, guarded requests, transport recovery without listener replacement, and local shutdown without stopping remote services.
 
-Kivgraph's story uses six `[kivgraph-diagram:kind]` markers for indexing, language engines, cross-repository identity, snapshot publication, MCP/source queries and the independent HTTP viewer. `src/components/diagram-primitives.tsx` is shared with Mole; retain the established icon badges, theme tokens and separate mobile geometry rather than adding a standalone viewer or diagram image.
+Kivgraph's story uses six `[kivgraph-diagram:kind]` markers for indexing, language engines, cross-repository identity, snapshot publication, MCP/source queries and the independent HTTP viewer. `src/components/diagrams/diagram-primitives.tsx` is shared with Mole; retain the established icon badges, theme tokens and separate mobile geometry rather than adding a standalone viewer or diagram image.
 
 `src/data/kivgraph-diagram-sources.ts` pins implementation citations to Kivgraph `main` at `259fb0081ebbd5f07faa703a77d7a0c86c35978c`. The article distinguishes full rebuilds with cached analysis from incremental graph mutation, canonical LadybugDB from immutable query snapshots, recorded completeness from universal absence, and live file reads from indexed relationships. Preserve the explicit research limitation: reliable net token savings over long agent conversations were not demonstrated.
 
@@ -81,8 +81,8 @@ Language selection explains the adapter and its confidence boundary. The query s
 
 ## SEO and deployment
 
-- Canonical origin: `https://luqueee.dev` (taken from the previous portfolio configuration). Change `src/lib/seo.ts` and the URLs in `public/robots.txt` and `public/sitemap.xml` together if the domain changes.
-- `src/lib/seo.ts` owns per-page titles, descriptions, Open Graph/Twitter metadata, and JSON-LD; Vite injects home metadata during development/build, then `scripts/prerender.ts` writes distinct projects and article pages.
+- Canonical origin: `https://luqueee.dev`. Change `src/lib/seo.ts` and `public/robots.txt` if the domain changes; the build generates `dist/sitemap.xml` from the routes.
+- `src/lib/seo.ts` owns per-page titles, descriptions, Open Graph/Twitter metadata, and JSON-LD; `src/app/seo.ts` supplies the blog catalog to browser navigation and prerendering. Vite injects home metadata during development/build, then `scripts/prerender.ts` writes each page.
 - `public/og.png` is the 1200×630 social preview rendered from `public/og.svg`. `public/robots.txt` points to `public/sitemap.xml`.
 - Deploy the **contents of `dist/`**, serving each listed route from its matching `index.html` (including the three project article directories). Preserve `robots.txt`, `sitemap.xml`, `og.png`, `favicon.png`, and `apple-touch-icon.png` at the origin root. The site icons are resized and cropped from the supplied `logo-portfolio.png`. Unknown paths should return HTTP 404 rather than a 200 response with home-page metadata.
 - After deployment, verify the public responses for every sitemap URL and submit the sitemap to your search engine webmaster tools; local builds do not establish that production is deployed or indexed.
@@ -108,3 +108,10 @@ Page navigation, first-load content, project hover states, and sections entering
 The dotted background moves at 8% of scroll speed through `useBackgroundParallax`. A passive scroll listener schedules at most one animation-frame update, writes a CSS transform offset without React renders, and wraps within the repeated 17 px pattern to keep the fixed layer small. Reduced-motion preferences disable the effect, including when changed while the page is open; listeners and frames are cleaned up on unmount.
 
 Technology logos are served from [SVGL](https://svgl.app/), using dark-background variants where available.
+
+## Blog
+
+Write English articles as `content/blog/<slug>.md`. Each file starts with YAML frontmatter containing `title`, `description`, a quoted `date` in `YYYY-MM-DD` format, `tags`, and `draft`. Drafts are excluded from the site and production output; files committed to a public repository are still public. Use Markdown headings beginning with `##`, fenced code blocks with a language, quotes, lists, images, and GFM tables. Put article images in `public/images/blog/<slug>/`.
+
+The Vite blog plugin validates content and provides the published catalog to the shared routes. The production prerender writes the blog index, each article, their metadata, and a sitemap generated from the same routes.
+
