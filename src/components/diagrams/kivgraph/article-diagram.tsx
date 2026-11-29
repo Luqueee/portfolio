@@ -1,8 +1,8 @@
 import { useId } from 'react'
-import { KivgraphEngineDiagram, KivgraphIdentityDiagram, KivgraphIndexDiagram, KivgraphQueryDiagram, KivgraphViewerDiagram } from './kivgraph-article-diagrams'
-import { KivgraphPublicationDiagram } from './kivgraph-publication-diagram'
-import { kivgraphDiagramSources, kivgraphRevision, type KivgraphDiagramKind } from '../data/kivgraph-diagram-sources'
-import { ExternalLink } from './external-link'
+import { KivgraphEngineDiagram, KivgraphIdentityDiagram, KivgraphIndexDiagram, KivgraphQueryDiagram, KivgraphViewerDiagram } from './diagrams'
+import { KivgraphPublicationDiagram } from './publication-diagram'
+import { kivgraphDiagramSources, kivgraphRevision, type KivgraphDiagramKind } from '../../../data/kivgraph-diagram-sources'
+import { ExternalLink } from '../../shared/external-link'
 
 const captions: Record<KivgraphDiagramKind, string> = {
   indexing: 'The write path · a full corpus rebuild, with reusable analysis facts.',

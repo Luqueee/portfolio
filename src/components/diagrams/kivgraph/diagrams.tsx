@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DiagramCanvas, DiagramNode, DiagramWire } from './diagram-primitives'
+import { DiagramCanvas, DiagramNode, DiagramWire } from '../diagram-primitives'
 
 export function KivgraphIndexDiagram() {
   return <DiagramCanvas title="Source repositories become a canonical semantic graph" description="Registered source repositories are analyzed by language-aware engines. Normalized symbols and relationships are written to canonical LadybugDB storage. Queries use a separately published immutable snapshot." desktopHeight={250} mobileHeight={485}>{({ mobile, arrowId }) => mobile ? <>

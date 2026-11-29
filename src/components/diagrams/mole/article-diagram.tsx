@@ -1,8 +1,8 @@
 import { useId } from 'react'
-import { MoleClipboardDiagram, MoleDeliveryDiagram, MoleDiscoveryDiagram, MoleOperationsDiagram, MoleProcessDiagram, MoleRecoveryDiagram } from './mole-article-diagrams'
-import { MoleTrafficSimulation } from './mole-traffic-simulation'
-import { moleDiagramSources, moleRevision, type MoleDiagramKind } from '../data/mole-diagram-sources'
-import { ExternalLink } from './external-link'
+import { MoleClipboardDiagram, MoleDeliveryDiagram, MoleDiscoveryDiagram, MoleOperationsDiagram, MoleProcessDiagram, MoleRecoveryDiagram } from './diagrams'
+import { MoleTrafficSimulation } from './traffic-simulation'
+import { moleDiagramSources, moleRevision, type MoleDiagramKind } from '../../../data/mole-diagram-sources'
+import { ExternalLink } from '../../shared/external-link'
 
 const captions: Record<MoleDiagramKind, string> = {
   traffic: 'The data path · your machine → SSH → the same port on the remote.',

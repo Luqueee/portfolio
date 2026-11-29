@@ -1,4 +1,4 @@
-import { technologies, type Technology } from '../data/profile'
+import { technologies, type Technology } from '../../data/profile'
 
 export function TechnologyLabel({ name, inline = false }: { name: Technology; inline?: boolean }) {
   const appearance = inline

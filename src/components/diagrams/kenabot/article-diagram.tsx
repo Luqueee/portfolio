@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { DiagramCanvas, DiagramNode, DiagramWire } from './diagram-primitives'
+import { DiagramCanvas, DiagramNode, DiagramWire } from '../diagram-primitives'
 
 export type KenabotDiagramKind = 'architecture' | 'dashboard' | 'alerts' | 'custom-bots'
 

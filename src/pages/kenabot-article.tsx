@@ -1,10 +1,10 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { Link } from 'react-router'
-import { ExternalLink } from '../components/external-link'
-import { BackLink, Eyebrow, Lead, PageContent, PageHeading } from '../components/page'
+import { ExternalLink } from '../components/shared/external-link'
+import { BackLink, Eyebrow, Lead, PageContent, PageHeading } from '../components/shared/page'
 import kenabotArticle from '../../content/experience/kenabot.md?raw'
-import { KenabotArticleDiagram, type KenabotDiagramKind } from '../components/kenabot-article-diagram'
+import { KenabotArticleDiagram, type KenabotDiagramKind } from '../components/diagrams/kenabot/article-diagram'
 import { articleClasses, linkRowClasses } from './project-article'
 
 const markdownComponents = {

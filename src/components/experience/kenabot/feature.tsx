@@ -1,6 +1,6 @@
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router'
-import { Reveal } from './reveal'
+import { Reveal } from '../../shared/reveal'
 
 const kenabot = {
   path: '/experience/kenabot',
