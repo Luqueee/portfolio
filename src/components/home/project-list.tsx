@@ -11,14 +11,14 @@ const externalArrowClasses = 'text-accent motion-safe:transition-transform motio
 export function ProjectList({ className, featured = false }: { className?: string; featured?: boolean }) {
   const spacing = className ?? 'mt-[25px]'
   return (
-    <div className={`project-list ${spacing}`}>
+    <div className={`project-list ${spacing} ${featured ? 'ml-[40px] max-[641px]:ml-0' : ''}`}>
       {projects.map((project) => (
-        <article className="project-row relative isolate border-b border-line px-[24px] py-[27px] transition-colors duration-300 ease-[ease] first:border-t hover:bg-accent/[.045] motion-reduce:transition-none max-[641px]:px-[16px] max-[641px]:py-[22px]" key={project.slug}>
+        <article className={`project-row relative isolate py-[27px] max-[641px]:py-[22px] ${featured ? '' : 'border-b border-line px-[24px] first:border-t max-[641px]:px-[16px]'}`} key={project.slug}>
           <div>
             <h3 className="mt-0 mb-[5px] font-heading text-[23px] font-bold tracking-[-.045em] text-heading">
               <Link to={project.path} viewTransition className="group/story inline-flex items-center gap-[6px] hover:text-accent after:absolute after:inset-0 after:z-[1] after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-accent focus-visible:after:outline-offset-4">
                 {'icon' in project && <img src={project.icon} alt="" width={28} height={28} className={`mr-[3px] size-[28px] shrink-0 object-contain ${project.slug === 'mole' ? 'rounded-[6px] bg-[#090c10] p-[2px]' : ''}`} />}
-                {project.name}<ArrowRight size={18} className="text-accent motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[ease] motion-safe:group-hover/story:translate-x-px motion-safe:group-focus-visible/story:translate-x-px" />
+                {project.name}<ArrowRight size={18} className="relative top-px shrink-0 text-accent motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[ease] motion-safe:group-hover/story:translate-x-px motion-safe:group-focus-visible/story:translate-x-px" />
               </Link>
             </h3>
             <p className="m-0 text-[13px] leading-[1.6] text-muted">{project.description}</p>

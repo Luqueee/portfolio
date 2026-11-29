@@ -8,6 +8,8 @@ import { Section } from '../components/home/section'
 import { TechnologyLabel } from '../components/home/technology-label'
 import { KenabotFeature } from '../components/experience/kenabot/feature'
 import { NowPlaying } from '../components/home/now-playing'
+import { posts } from 'virtual:blog'
+import { formatBlogDate } from '../components/blog/format-date'
 
 const contacts = Object.values(socialLinks)
 const socialIcons = { github: Github, instagram: Instagram, email: Mail }
@@ -32,24 +34,54 @@ export function Home() {
         <ProjectList featured />
       </Section>
 
-      <Section index="02" title="Experience" id="experience-title">
-        <div className="mt-[26px] ml-[45px] max-[641px]:ml-0">
+      {posts.length > 0 && (
+        <Section index="02" title="Writing" id="writing-title">
+          <div className="mt-[26px] ml-[45px] max-[641px]:ml-0">
+            <div>
+              {posts.slice(0, 3).map(post => (
+                <article key={post.slug} className="group relative border-line py-[22px] not-first:border-t">
+                  <Link to={`/blog/${post.slug}`} viewTransition className="absolute inset-0 z-[1] rounded-sm" aria-label={`Read ${post.title}`} />
+                  <div className="flex items-center gap-[10px] text-[10px] font-semibold tracking-[.09em] text-muted uppercase">
+                    <time dateTime={post.date}>{formatBlogDate(post.date)}</time>
+                    <span aria-hidden="true">·</span>
+                    <span>{post.readingMinutes} min read</span>
+                    <ArrowUpRight size={15} aria-hidden="true" className="ml-auto transition-transform group-hover:-translate-y-px group-hover:translate-x-px" />
+                  </div>
+                  <h3 className="mt-[10px] mb-[6px] font-heading text-[19px] leading-[1.35] font-bold tracking-[-.04em] text-heading group-hover:text-accent">{post.title}</h3>
+                  <p className="m-0 text-[14px] leading-[1.7] text-muted">{post.description}</p>
+                </article>
+              ))}
+            </div>
+            <Link to="/blog" viewTransition className="mt-[20px] inline-flex items-center gap-[6px] text-[13px] font-bold text-heading hover:text-accent">All writing <ArrowUpRight size={14} aria-hidden="true" /></Link>
+          </div>
+        </Section>
+      )}
+
+      <Section index={posts.length ? '03' : '02'} title="Experience" id="experience-title">
+        <div className="mt-[26px] ml-[40px] grid gap-[30px] max-[641px]:ml-0">
           {experience.map((company) => (
-            <ExternalLink key={company.name} href={company.href} className="group/company block border-b border-line py-[17px] text-[14px] transition-[padding] duration-200 ease-[ease] first:border-t hover:pl-[7px] motion-reduce:transition-none">
-              <span className="inline-flex items-center gap-[5px] font-bold text-heading">{company.name} <ArrowUpRight size={15} className="text-muted group-hover/company:text-accent motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[ease] motion-safe:group-hover/company:translate-x-px motion-safe:group-hover/company:-translate-y-px motion-safe:group-focus-visible/company:translate-x-px motion-safe:group-focus-visible/company:-translate-y-px" /></span>
-            </ExternalLink>
+            <article key={company.name}>
+              <div className="flex flex-wrap items-center justify-between gap-x-[20px] gap-y-[5px]">
+                <ExternalLink href={company.href} className="group/company inline-flex items-center gap-[5px] font-heading text-[18px] font-bold tracking-[-.03em] text-heading hover:text-accent">
+                  {company.name} <ArrowUpRight size={15} className="text-muted group-hover/company:text-accent" />
+                </ExternalLink>
+                <p className="m-0 text-[12px] text-muted">{company.role}{'period' in company && ` · ${company.period}`}</p>
+              </div>
+              <p className="mt-[8px] mb-0 max-w-[620px] text-[14px] leading-[1.7] text-muted">{company.description}</p>
+              <Link to={company.story} viewTransition className="mt-[10px] inline-flex items-center gap-[5px] text-[12px] font-semibold text-heading hover:text-accent">Read story <ArrowUpRight size={13} aria-hidden="true" /></Link>
+            </article>
           ))}
         </div>
       </Section>
 
-      <Section index="03" title="Everyday tools" id="stack-title">
+      <Section index={posts.length ? '04' : '03'} title="Everyday tools" id="stack-title">
         <p className={sectionDescriptionClasses}>A small selection of the technologies I build with.</p>
         <div aria-label="Technologies" className="ml-[45px] flex flex-wrap gap-[9px] max-[641px]:ml-0">
           {everydayTechnologies.map((technology) => <TechnologyLabel name={technology} key={technology} />)}
         </div>
       </Section>
 
-      <Section index="04" title="Get in touch" id="connect-title" className="mb-[120px] max-[641px]:mb-[85px]">
+      <Section index={posts.length ? '05' : '04'} title="Get in touch" id="connect-title" className="mb-[120px] max-[641px]:mb-[85px]">
         <p className={sectionDescriptionClasses}>Have an idea in mind or just want to say hello? Drop me a line.</p>
         <a href={socialLinks.email.href} className="group/email ml-[45px] inline-flex items-center gap-[10px] border-b border-heading pb-[4px] font-heading text-[clamp(18px,4vw,25px)] font-bold tracking-[-.035em] text-heading hover:border-accent hover:text-accent motion-safe:transition-[color,translate,scale] motion-safe:duration-[200ms,250ms,120ms] motion-safe:ease-[ease,var(--ease-editorial),ease] motion-safe:active:scale-[.97] max-[641px]:ml-0">
           {email} <ArrowUpRight size={19} strokeWidth={1.7} className="text-accent motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[ease] motion-safe:group-hover/email:translate-x-px motion-safe:group-hover/email:-translate-y-px motion-safe:group-focus-visible/email:translate-x-px motion-safe:group-focus-visible/email:-translate-y-px" />

@@ -1,5 +1,4 @@
 import { Link } from 'react-router'
-import { ExternalLink } from '../../shared/external-link'
 
 export function KivgraphPreview() {
   return (
@@ -15,13 +14,6 @@ export function KivgraphPreview() {
           className="block h-auto w-full"
         />
       </Link>
-      <figcaption className="border-t border-line px-[16px] py-[12px] text-[12px] leading-[1.7] text-muted">
-        The Kivgraph website at <code className="text-foreground">kivgraph.dev</code>: install guide, documentation and benchmarks.
-        <span className="mt-[6px] flex flex-wrap gap-x-[18px] gap-y-[6px]">
-          <ExternalLink href="/images/kivgraph/website.webp" className="relative z-[2] text-accent underline underline-offset-4">View full size ↗</ExternalLink>
-          <ExternalLink href="https://github.com/Luqueee/kivgraph/blob/main/docs/assets/kivgraph-ui-demo.mp4" className="relative z-[2] text-accent underline underline-offset-4">Watch viewer demo ↗</ExternalLink>
-        </span>
-      </figcaption>
     </figure>
   )
 }
