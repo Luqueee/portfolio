@@ -19,8 +19,21 @@ export const everydayTechnologies = [
 ] as const satisfies readonly Technology[]
 
 export const experience = [
-  { name: 'Kenabot', href: 'https://kenabot.xyz' },
-  { name: 'NaN-tic', href: 'https://www.nan-tic.com/es' },
+  {
+    name: 'Kenabot',
+    href: 'https://kena.bot',
+    role: 'Fullstack & infrastructure',
+    period: '2+ years',
+    description: 'Building the frontend, backend and infrastructure behind a multipurpose Discord bot.',
+    story: '/experience/kenabot',
+  },
+  {
+    name: 'NaN-tic',
+    href: 'https://www.nan-tic.com/es',
+    role: 'Internship',
+    description: 'An open-source ERP company specializing in Tryton.',
+    story: '/projects/qwen-a10',
+  },
 ] as const
 
 export const socialLinks = {
