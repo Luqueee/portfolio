@@ -24,13 +24,13 @@ Kenabot is not one program. It is a fleet of small services that each do one job
 
 [kenabot-diagram:architecture]
 
-**The bot runtime.** A worker process keeps the connection to Discord open and does nothing else: it receives events, publishes them, and executes the actions it is asked to run. Because it holds no feature logic, it can be restarted without losing anything, and the same runtime serves the main bots and the custom bots our premium users run.
+**The bot runtime.** A worker process keeps the connection to Discord open and does nothing else: it receives events, publishes them, and executes the actions it is asked to run. Because it holds no feature logic, it can be restarted without touching any module, and the same runtime serves the main bots and the custom bots our premium users run.
 
-**A gateway in the middle.** Features are separate modules (levels, welcomes, moderation, tickets, creator notifications and more), and none of them talk to the bot runtime directly. Events travel over a Redis pub/sub bus to a gateway, which routes them to the right module. When a module wants to act on Discord, it sends a gRPC request to the gateway, and the gateway forwards it to the runtime that owns that bot. Adding a feature means adding a module. Nothing else changes.
+**Events out, actions back.** Features are separate modules (levels, welcomes, moderation, tickets, creator notifications and more), and none of them talk to the bot runtime directly. The runtime publishes events to a Redis pub/sub bus, and each module subscribes to the ones it needs. When a module wants to act on Discord, it sends a gRPC request to a gateway, and the gateway forwards it to the runtime that owns that bot. Adding a feature means adding a module. Nothing else changes.
 
 **Backend services.** Around that core sits a set of independent APIs, each written in the language that suits its job: TypeScript for the HTTP layer and integrations, Go for the data services, Rust for the parts where latency matters most. They handle configuration and data, translations, premium subscriptions, file storage and a CDN, metrics, and incoming webhooks from streaming platforms.
 
-**Creator alerts.** Streaming platforms push their events to a dedicated intake service, which publishes them on the same bus. A notifier module picks them up and asks the runtime, through the gateway, to post the message in the right channels.
+**Creator alerts.** Some platforms push their events to a dedicated intake service, and others have to be polled. Either way, each event ends up in a Redis stream. A notifier module reads it and asks the runtime, through the gateway, to post the message in the right channels.
 
 [kenabot-diagram:alerts]
 
