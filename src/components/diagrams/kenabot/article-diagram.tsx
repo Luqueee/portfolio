@@ -19,16 +19,16 @@ const svgl = 'https://svgl.app/library/'
 const flows: Record<KenabotDiagramKind, Flow> = {
   architecture: {
     title: 'How an event travels through Kenabot',
-    description: 'Discord events reach a bot runtime, are published on an event bus, routed by a gateway to the right module, and the module sends its actions back through the gateway to the runtime.',
+    description: 'Discord events reach a bot runtime, which publishes them on an event bus. Modules subscribe to the events they need and send their actions over gRPC to a gateway, which forwards them to the runtime that owns the bot.',
     steps: [
       { icon: 'app', logos: [svgl+'discord.svg'], label: 'Discord', detail: 'events and API' },
       { icon: 'kenabot', label: 'Bot runtime', detail: ['keeps the Discord', 'connection open'] },
       { icon: 'storage', logos: [svgl+'redis.svg'], label: 'Event bus', detail: 'Redis pub/sub' },
-      { icon: 'graph', logos: ['/images/logos/grpc-white.svg'], wide: true, label: 'Gateway', detail: ['routes events', 'and requests'] },
       { icon: 'code', label: 'Modules', detail: ['levels, welcomes,', 'moderation…'] },
+      { icon: 'graph', logos: ['/images/logos/grpc-white.svg'], wide: true, label: 'Gateway', detail: ['finds the runtime', 'that owns the bot'] },
     ],
-    hops: ['events', 'publish', 'subscribe', 'route'],
-    back: { to: 1, label: 'actions over gRPC, through the gateway' },
+    hops: ['events', 'publish', 'subscribe', 'actions'],
+    back: { to: 1, label: 'actions over gRPC, forwarded to the right runtime' },
   },
   dashboard: {
     title: 'How a dashboard change reaches the bots',
@@ -44,11 +44,11 @@ const flows: Record<KenabotDiagramKind, Flow> = {
   },
   alerts: {
     title: 'How a creator alert becomes a Discord message',
-    description: 'Streaming platforms send webhooks to an intake service, which publishes them on the event bus. A notifier module turns them into messages sent through the gateway.',
+    description: 'Streaming platforms send webhooks to an intake service, which adds them to a Redis stream. A notifier module turns them into messages sent through the gateway.',
     steps: [
       { icon: 'app', logos: [svgl+'twitch.svg', svgl+'youtube.svg'], label: 'Streaming platform', detail: 'Twitch, YouTube…' },
       { icon: 'server', label: 'Webhook intake', detail: 'receives the events' },
-      { icon: 'storage', logos: [svgl+'redis.svg'], label: 'Event bus', detail: 'Redis pub/sub' },
+      { icon: 'storage', logos: [svgl+'redis.svg'], label: 'Alert stream', detail: 'Redis stream' },
       { icon: 'code', label: 'Notifier module', detail: 'picks the channels' },
       { icon: 'kenabot', label: 'Bot runtime', detail: 'posts the message' },
     ],
@@ -69,9 +69,9 @@ const flows: Record<KenabotDiagramKind, Flow> = {
 }
 
 const captions: Record<KenabotDiagramKind, string> = {
-  architecture: 'The event path · the runtime only talks to Discord, the modules only talk to the gateway.',
+  architecture: 'The event path · events go out through Redis, actions come back through the gateway.',
   dashboard: 'The configuration path · one API in front, shared storage behind it.',
-  alerts: 'The notification path · creator events travel the same bus as everything else.',
+  alerts: 'The notification path · platforms without webhooks are polled into the same stream.',
   'custom-bots': 'The custom bot lifecycle · each custom bot connects to Discord on its own.',
 }
 
