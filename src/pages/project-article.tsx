@@ -1,23 +1,33 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { Link } from 'react-router'
+import { MarkdownPre } from '../components/shared/code-block'
 import { ExternalLink } from '../components/shared/external-link'
 import { BackLink, Eyebrow, Lead, PageContent, PageHeading } from '../components/shared/page'
 import { MoleArticleDiagram } from '../components/diagrams/mole/article-diagram'
 import { KivgraphArticleDiagram } from '../components/diagrams/kivgraph/article-diagram'
+import { NestletArticleDiagram } from '../components/diagrams/nestlet/article-diagram'
+import { TinfraArticleDiagram } from '../components/diagrams/tinfra/article-diagram'
 import { articles } from '../data/articles'
 import type { Project } from '../data/projects'
 import type { MoleDiagramKind } from '../data/mole-diagram-sources'
 import type { KivgraphDiagramKind } from '../data/kivgraph-diagram-sources'
+import type { NestletDiagramKind } from '../data/nestlet-diagram-sources'
+import type { TinfraDiagramKind } from '../data/tinfra-diagram-sources'
 
 const markdownComponents = {
-  a: ({ href, children }) => <ExternalLink href={href}>{children}</ExternalLink>,
+  a: ({ href, children }) => href?.startsWith('/') ? <Link to={href} viewTransition>{children}</Link> : <ExternalLink href={href}>{children}</ExternalLink>,
+  pre: MarkdownPre,
   p: ({ children }) => {
     if (typeof children === 'string') {
       const match = /^\[mole-diagram:(traffic|process|discovery|recovery|operations|clipboard|delivery)\]$/.exec(children)
       if (match) return <MoleArticleDiagram kind={match[1] as MoleDiagramKind} />
       const kivgraph = /^\[kivgraph-diagram:(indexing|engines|publication|queries|identity|viewer)\]$/.exec(children)
       if (kivgraph) return <KivgraphArticleDiagram kind={kivgraph[1] as KivgraphDiagramKind} />
+      const nestlet = /^\[nestlet-diagram:(goal|contract|bindings|run|disk|copies|ownership)\]$/.exec(children)
+      if (nestlet) return <NestletArticleDiagram kind={nestlet[1] as NestletDiagramKind} />
+      const tinfra = /^\[tinfra-diagram:(adoption|lifecycle|engines|processes|isolation|sources|clients|contracts|network|recovery)\]$/.exec(children)
+      if (tinfra) return <TinfraArticleDiagram kind={tinfra[1] as TinfraDiagramKind} />
     }
     return <p>{children}</p>
   },
@@ -34,11 +44,10 @@ export const linkRowClasses = `mb-[48px] flex gap-[22px] text-[12px] font-bold
 
 export const articleClasses = `border-t border-line pt-[2px] text-[15px] leading-[1.9]
           [&_h2]:mt-[42px] [&_h2]:mb-[14px] [&_h2]:font-heading [&_h2]:text-[22px] [&_h2]:font-bold [&_h2]:leading-[1.45] [&_h2]:tracking-[-.04em] [&_h2]:text-heading
+          [&_ul]:my-[20px] [&_ul]:list-disc [&_ul]:pl-[24px] [&_li]:my-[6px] [&_li]:pl-[4px]
           [&>p]:m-0 [&>p]:mb-[20px] [&>p]:text-foreground [&_strong]:font-bold [&_strong]:text-heading [&_em]:italic [&_em]:text-heading
           [&_a]:text-heading [&_a]:underline [&_a]:decoration-accent [&_a]:underline-offset-[4px] [&_a:hover]:text-accent
-          [&_code]:rounded-[4px] [&_code]:bg-soft [&_code]:px-[5px] [&_code]:py-[2px] [&_code]:font-[family-name:monospace] [&_code]:text-[.9em] [&_code]:text-heading
-          [&_pre]:mt-[12px] [&_pre]:mb-[24px] [&_pre]:overflow-x-auto [&_pre]:rounded-[6px] [&_pre]:border [&_pre]:border-line [&_pre]:bg-[#242a26] [&_pre]:px-[22px] [&_pre]:py-[18px] [&_pre]:font-[family-name:monospace] [&_pre]:leading-[1.7]
-          [&_pre_code]:bg-transparent [&_pre_code]:p-0`
+          [&_code:not(pre_code)]:rounded-[4px] [&_code:not(pre_code)]:bg-soft [&_code:not(pre_code)]:px-[5px] [&_code:not(pre_code)]:py-[2px] [&_code:not(pre_code)]:font-[family-name:monospace] [&_code:not(pre_code)]:text-[.9em] [&_code:not(pre_code)]:text-heading`
 
 export function ProjectArticle({ project }: { project: Project }) {
   return (
