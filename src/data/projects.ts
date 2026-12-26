@@ -1,5 +1,28 @@
 export const projects = [
   {
+    slug: 'tinfra',
+    path: '/projects/tinfra',
+    name: 'Tinfra',
+    icon: '/images/tinfra/icon.webp',
+    kind: 'TypeScript · Testing',
+    description: 'Integration tests in TypeScript against real services and databases, whatever language they are written in.',
+    articleDescription: 'Inside Tinfra: test infrastructure that adapts to your codebase, from a single client to containers started for each run, a private database per test, contracts and clients generated from the service, and tests for what happens when a reply is lost.',
+    website: 'https://tinfra.luqueee.dev/',
+    repository: 'https://github.com/Luqueee/tinfra',
+  },
+  {
+    slug: 'nestlet',
+    path: '/projects/nestlet',
+    name: 'Nestlet',
+    icon: '/images/nestlet/icon.svg',
+    kind: 'Rust · microVMs',
+    description: 'Run OCI images in disposable Linux microVMs, from the terminal or from TypeScript, Python and Go.',
+    articleDescription: 'Why I built Nestlet, and how one protobuf contract serves both gRPC and an embedded Rust runtime that TypeScript, Python and Go reach through FFI.',
+    website: 'https://github.com/Luqueee/nestlet/blob/main/docs/runtime/README.md',
+    websiteLabel: 'Documentation',
+    repository: 'https://github.com/Luqueee/nestlet',
+  },
+  {
     slug: 'mole',
     path: '/projects/mole',
     name: 'Mole',
