@@ -2,13 +2,11 @@ import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import matter from 'gray-matter'
 import type { BlogPost } from '../src/types/blog-post'
-import type { ModuleNode, Plugin, ViteDevServer } from 'vite'
+import { virtualContent } from './virtual-content'
 
 
 type ParsedPost = BlogPost & { draft: boolean }
 
-const virtualModuleId = 'virtual:blog'
-const resolvedVirtualModuleId = `\0${virtualModuleId}`
 const allowedFields = new Set(['title', 'description', 'date', 'tags', 'draft'])
 const validSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
@@ -103,40 +101,6 @@ async function readPosts(contentDirectory: string): Promise<BlogPost[]> {
     .map(({ draft: _draft, ...post }) => post)
 }
 
-function invalidateBlog(server: ViteDevServer, module: ModuleNode | undefined): void {
-  if (module) server.moduleGraph.invalidateModule(module)
-  server.ws.send({ type: 'full-reload' })
-}
-
-export function blogContent(): Plugin {
-  let contentDirectory = ''
-
-  return {
-    name: 'portfolio-blog-content',
-    enforce: 'pre',
-    configResolved(config) {
-      contentDirectory = path.resolve(config.root, 'content/blog')
-    },
-    resolveId(id) {
-      if (id === virtualModuleId) return resolvedVirtualModuleId
-    },
-    async load(id) {
-      if (id !== resolvedVirtualModuleId) return
-      const posts = await readPosts(contentDirectory)
-      return `export const posts = ${JSON.stringify(posts)};`
-    },
-    buildStart() {
-      this.addWatchFile(contentDirectory)
-    },
-    configureServer(server) {
-      server.watcher.add(contentDirectory)
-    },
-    handleHotUpdate(context) {
-      if (!context.file.startsWith(`${contentDirectory}${path.sep}`)) return
-      if (!context.file.endsWith('.md')) return
-      const module = context.server.moduleGraph.getModuleById(resolvedVirtualModuleId)
-      invalidateBlog(context.server, module)
-      return []
-    },
-  }
+export function blogContent() {
+  return virtualContent('blog', async (directory) => `export const posts = ${JSON.stringify(await readPosts(directory))};`)
 }

@@ -83,9 +83,26 @@ export function getBlogHeadings(markdown: string): BlogHeading[] {
   return headings
 }
 
+const blogProse = `blog-prose max-w-[650px] border-t border-line pt-6 text-[16px] leading-[1.8] text-foreground [overflow-wrap:anywhere]
+      [&_h2]:mt-[42px] [&_h2]:mb-[14px] [&_h2]:scroll-mt-[32px] [&_h2]:font-heading [&_h2]:text-[23px] [&_h2]:font-bold [&_h2]:leading-[1.4] [&_h2]:tracking-[-.04em] [&_h2]:text-heading
+      [&_h3]:mt-[32px] [&_h3]:mb-[11px] [&_h3]:scroll-mt-[32px] [&_h3]:font-heading [&_h3]:text-[18px] [&_h3]:font-bold [&_h3]:tracking-[-.03em] [&_h3]:text-heading
+      [&_h4]:mt-[26px] [&_h4]:mb-[9px] [&_h4]:font-heading [&_h4]:text-[15px] [&_h4]:font-bold [&_h4]:text-heading
+      [&_p]:mt-0 [&_p]:mb-[20px] [&_strong]:font-bold [&_strong]:text-heading [&_em]:italic [&_em]:text-heading
+      [&_a]:text-heading [&_a]:underline [&_a]:decoration-accent [&_a]:underline-offset-[4px] [&_a:hover]:text-accent
+      [&_ul]:my-[20px] [&_ul]:list-disc [&_ul]:pl-[24px] [&_ol]:my-[20px] [&_ol]:list-decimal [&_ol]:pl-[24px] [&_li]:my-[6px] [&_li]:pl-[4px]
+      [&_blockquote]:my-[28px] [&_blockquote]:border-l [&_blockquote]:border-accent [&_blockquote]:py-[2px] [&_blockquote]:pl-[20px] [&_blockquote]:font-heading [&_blockquote]:text-[17px] [&_blockquote]:leading-[1.7] [&_blockquote]:tracking-[-.02em] [&_blockquote]:text-heading [&_blockquote_p]:mb-[9px] [&_blockquote_p:last-child]:mb-0
+      [&_code:not(pre_code)]:rounded-[3px] [&_code:not(pre_code)]:bg-soft [&_code:not(pre_code)]:px-[5px] [&_code:not(pre_code)]:py-[2px] [&_code:not(pre_code)]:font-[family-name:monospace] [&_code:not(pre_code)]:text-[.88em] [&_code:not(pre_code)]:text-heading
+      [&_table]:w-full [&_table]:border-collapse [&_table]:text-left [&_th]:border-b [&_th]:border-line [&_th]:px-[12px] [&_th]:py-[9px] [&_th]:font-heading [&_th]:text-[12px] [&_th]:font-bold [&_th]:text-heading [&_td]:border-b [&_td]:border-line [&_td]:px-[12px] [&_td]:py-[10px] [&_td]:text-[13px] [&_tr:last-child_td]:border-b-0
+      [&_hr]:my-[34px] [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-line`
+
 // Typesetting follows shadcn/typeset's theme-aware size, leading, and flow approach.
 // Reference: https://ui.shadcn.com/docs/typeset
-export function BlogMarkdown({ content, headings }: { content: string; headings: BlogHeading[] }) {
+export function BlogMarkdown({ content, headings, className = blogProse, overrides }: {
+  content: string
+  headings: BlogHeading[]
+  className?: string
+  overrides?: Components
+}) {
   const ids = new Map(headings.map(({ line, id }) => [line, id]))
   const heading = (Tag: 'h2' | 'h3' | 'h4' | 'h5' | 'h6'): Components['h2'] =>
     ({ children, node }) => <Tag id={ids.get(node?.position?.start.line ?? 0)}>{children}</Tag>
@@ -104,20 +121,11 @@ export function BlogMarkdown({ content, headings }: { content: string; headings:
       const external = href?.startsWith('https://') || href?.startsWith('http://')
       return <a href={href} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>{children}</a>
     },
+    ...overrides,
   }
 
   return (
-    <div className="blog-prose max-w-[650px] border-t border-line pt-6 text-[16px] leading-[1.8] text-foreground [overflow-wrap:anywhere]
-      [&_h2]:mt-[42px] [&_h2]:mb-[14px] [&_h2]:scroll-mt-[32px] [&_h2]:font-heading [&_h2]:text-[23px] [&_h2]:font-bold [&_h2]:leading-[1.4] [&_h2]:tracking-[-.04em] [&_h2]:text-heading
-      [&_h3]:mt-[32px] [&_h3]:mb-[11px] [&_h3]:scroll-mt-[32px] [&_h3]:font-heading [&_h3]:text-[18px] [&_h3]:font-bold [&_h3]:tracking-[-.03em] [&_h3]:text-heading
-      [&_h4]:mt-[26px] [&_h4]:mb-[9px] [&_h4]:font-heading [&_h4]:text-[15px] [&_h4]:font-bold [&_h4]:text-heading
-      [&_p]:mt-0 [&_p]:mb-[20px] [&_strong]:font-bold [&_strong]:text-heading [&_em]:italic [&_em]:text-heading
-      [&_a]:text-heading [&_a]:underline [&_a]:decoration-accent [&_a]:underline-offset-[4px] [&_a:hover]:text-accent
-      [&_ul]:my-[20px] [&_ul]:list-disc [&_ul]:pl-[24px] [&_ol]:my-[20px] [&_ol]:list-decimal [&_ol]:pl-[24px] [&_li]:my-[6px] [&_li]:pl-[4px]
-      [&_blockquote]:my-[28px] [&_blockquote]:border-l [&_blockquote]:border-accent [&_blockquote]:py-[2px] [&_blockquote]:pl-[20px] [&_blockquote]:font-heading [&_blockquote]:text-[17px] [&_blockquote]:leading-[1.7] [&_blockquote]:tracking-[-.02em] [&_blockquote]:text-heading [&_blockquote_p]:mb-[9px] [&_blockquote_p:last-child]:mb-0
-      [&_code:not(pre_code)]:rounded-[3px] [&_code:not(pre_code)]:bg-soft [&_code:not(pre_code)]:px-[5px] [&_code:not(pre_code)]:py-[2px] [&_code:not(pre_code)]:font-[family-name:monospace] [&_code:not(pre_code)]:text-[.88em] [&_code:not(pre_code)]:text-heading
-      [&_table]:w-full [&_table]:border-collapse [&_table]:text-left [&_th]:border-b [&_th]:border-line [&_th]:px-[12px] [&_th]:py-[9px] [&_th]:font-heading [&_th]:text-[12px] [&_th]:font-bold [&_th]:text-heading [&_td]:border-b [&_td]:border-line [&_td]:px-[12px] [&_td]:py-[10px] [&_td]:text-[13px] [&_tr:last-child_td]:border-b-0
-      [&_hr]:my-[34px] [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-line">
+    <div className={className}>
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{content}</ReactMarkdown>
     </div>
   )

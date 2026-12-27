@@ -6,19 +6,13 @@ import 'highlight.js/styles/github-dark.css'
 // Project-owned adaptation of shadcn/ui Code Block's header/action pattern.
 // Keep highlight.js here per the blog contract; this is not the installed shadcn component.
 // Reference: https://ui.shadcn.com/docs/components/base/code-block
-function CodeBlock({ className, children }: { className?: string; children: ReactNode }) {
+export function useCopyCode(code: string) {
   const [copied, setCopied] = useState(false)
   const [copyFailed, setCopyFailed] = useState(false)
-  const rawCode = String(children).replace(/\n$/, '')
-  const language = /language-([\w-]+)/.exec(className ?? '')?.[1]
-  const validLanguage = language && hljs.getLanguage(language) ? language : undefined
-  const highlighted = validLanguage
-    ? hljs.highlight(rawCode, { language: validLanguage }).value
-    : hljs.highlightAuto(rawCode).value
 
   async function copyCode() {
     try {
-      await navigator.clipboard.writeText(rawCode)
+      await navigator.clipboard.writeText(code)
       setCopied(true)
       setCopyFailed(false)
       window.setTimeout(() => setCopied(false), 1800)
@@ -27,6 +21,18 @@ function CodeBlock({ className, children }: { className?: string; children: Reac
       setCopied(false)
     }
   }
+
+  return { copied, copyFailed, copyCode }
+}
+
+function CodeBlock({ className, children }: { className?: string; children: ReactNode }) {
+  const rawCode = String(children).replace(/\n$/, '')
+  const language = /language-([\w-]+)/.exec(className ?? '')?.[1]
+  const validLanguage = language && hljs.getLanguage(language) ? language : undefined
+  const highlighted = validLanguage
+    ? hljs.highlight(rawCode, { language: validLanguage }).value
+    : hljs.highlightAuto(rawCode).value
+  const { copied, copyFailed, copyCode } = useCopyCode(rawCode)
 
   return (
     <figure className="code-block my-[25px] overflow-hidden rounded-[10px] border border-line bg-[#202123]">

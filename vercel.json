@@ -4,5 +4,6 @@
   "installCommand": "bun install --frozen-lockfile",
   "buildCommand": "bun run build",
   "outputDirectory": "dist",
-  "trailingSlash": true
+  "trailingSlash": true,
+  "redirects": [{ "source": "/docs{/}?", "destination": "/docs/tinfra/", "permanent": false }]
 }

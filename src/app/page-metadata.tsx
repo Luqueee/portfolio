@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react'
 import { useLocation } from 'react-router'
-import { getPageMetadata, getStructuredData, isPagePath, pageUrl } from './seo'
+import { getPageMetadata, getStructuredData, isPagePath, pageType, pageUrl } from './seo'
 import { socialImage } from '../lib/seo'
 
 export function PageMetadata() {
@@ -12,7 +12,7 @@ export function PageMetadata() {
     document.title = page.title
     const metadata: Record<string, string> = {
       description: page.description,
-      'og:type': path.startsWith('/projects/') || path.startsWith('/experience/') || path.startsWith('/blog/') ? 'article' : 'website',
+      'og:type': pageType(path),
       'og:title': page.title,
       'og:description': page.description,
       'og:url': pageUrl(path),

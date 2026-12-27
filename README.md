@@ -13,17 +13,17 @@ bun install
 bun run dev
 ```
 
-`bun run build` checks TypeScript, builds the client, and prerenders the routes defined in `src/app/routes.tsx`, including published blog posts, into `dist/`. Pages have readable HTML before JavaScript executes. `bun run preview` serves the production output locally.
+`bun run build` checks TypeScript, builds the client, and prerenders the routes defined in `src/app/routes.tsx`, including published blog posts and docs pages, into `dist/`. Pages have readable HTML before JavaScript executes. `bun run preview` serves the production output locally.
 
 ## Architecture and styling
 
 - `src/main.tsx`: browser bootstrap; hydrate known prerendered routes and render unknown-path fallbacks without hydrating unrelated HTML.
-- `src/app/`: shared route definitions, site layout, and client metadata updates. `routes.tsx` supplies browser routes and prerendering; `seo.ts` composes the published blog catalog with the metadata functions.
-- `src/pages/`: route-level Home, Projects, Blog, and article views.
-- `src/components/`: grouped by purpose: `blog/`, `diagrams/` (Mole, Kivgraph, Nestlet, Tinfra, Kenabot and shared primitives), `experience/`, `home/`, `shared/`, and `layout/`.
+- `src/app/`: shared route definitions, site layout, and client metadata updates. `routes.tsx` supplies browser routes and prerendering; `seo.ts` composes the published blog and docs catalogs with the metadata functions.
+- `src/pages/`: route-level Home, Projects, Blog, Docs, and article views.
+- `src/components/`: grouped by purpose: `blog/`, `docs/`, `diagrams/` (Mole, Kivgraph, Nestlet, Tinfra, Kenabot and shared primitives), `experience/`, `home/`, `shared/`, and `layout/`.
 - `src/data/`: project catalog, Markdown article imports, profile, technologies, experience, and contact links.
 - `src/hooks/`: route-driven scrolling and viewport reveal effects, with observer/listener cleanup and reduced-motion support.
-- `src/lib/seo.ts`: metadata and structured-data generation, parameterized by published blog posts.
+- `src/lib/seo.ts`: metadata and structured-data generation, parameterized by published blog posts and docs pages.
 - `content/projects/`: article content, independent of the presentation layer.
 
 Tailwind runs through `@tailwindcss/vite`; component styling lives in utility classes alongside the markup. `src/styles.css` contains the Tailwind import, shared `@theme` typography/color/easing tokens, global base styles, and keyframes/view transitions only. There is no component stylesheet or `@apply` layer. Project list class names remain semantic hooks, not styling selectors.
@@ -84,7 +84,7 @@ Language selection explains the adapter and its confidence boundary. The query s
 ## SEO and deployment
 
 - Canonical origin: `https://luqueee.dev`. Change `src/lib/seo.ts` and `public/robots.txt` if the domain changes; the build generates `dist/sitemap.xml` from the routes.
-- `src/lib/seo.ts` owns per-page titles, descriptions, Open Graph/Twitter metadata, and JSON-LD; `src/app/seo.ts` supplies the blog catalog to browser navigation and prerendering. Vite injects home metadata during development/build, then `scripts/prerender.ts` writes each page.
+- `src/lib/seo.ts` owns per-page titles, descriptions, Open Graph/Twitter metadata, and JSON-LD; `src/app/seo.ts` supplies the blog and docs catalogs to browser navigation and prerendering. Vite injects home metadata during development/build, then `scripts/prerender.ts` writes each page.
 - `public/og.png` is the 1200×630 social preview rendered from `public/og.svg`. `public/robots.txt` points to `public/sitemap.xml`.
 - Deploy the **contents of `dist/`**, serving each listed route from its matching `index.html` (including the project article directories). Preserve `robots.txt`, `sitemap.xml`, `og.png`, `favicon.png`, and `apple-touch-icon.png` at the origin root. The site icons are resized and cropped from the supplied `logo-portfolio.png`. Unknown paths should return HTTP 404 rather than a 200 response with home-page metadata.
 - After deployment, verify the public responses for every sitemap URL and submit the sitemap to your search engine webmaster tools; local builds do not establish that production is deployed or indexed.
@@ -111,3 +111,8 @@ Write English articles as `content/blog/<slug>.md`. Each file starts with YAML f
 
 The Vite blog plugin validates content and provides the published catalog to the shared routes. The production prerender writes the blog index, each article, their metadata, and a sitemap generated from the same routes.
 
+## Docs
+
+Library documentation lives in `content/docs/<library>/<slug>.md`, where the library is `tinfra` or `nestlet`; slugs may be nested. `/docs` redirects to `/docs/tinfra`, in `routes.tsx` and `vercel.json`. `index.md` is served at `/docs/<library>` and every other file at `/docs/<library>/<slug>`. Each file starts with YAML frontmatter containing `title`, `description`, `group` (sidebar heading), and `order` (unique integer per library; it sets the sidebar and previous/next order). The body is GitHub Markdown without an h1, raw HTML, or MDX, with sections starting at `##`. Code fences accept a file name and marked lines, as in ```` ```ts title="users.test.ts" {3-4} ````. Link between pages with absolute `/docs/...` paths.
+
+The Vite docs plugin fails the build on invalid frontmatter, a duplicate `order`, or an internal docs link to a page that does not exist. Libraries are listed in `src/data/docs.ts`. Unlike the rest of the site, docs code blocks are light when the system is in light mode.
