@@ -14,12 +14,12 @@ Use `postgres()` or `mysql()` when a test asserts on rows. Tinfra starts the ser
 - These packages:
 
 ```sh title="Terminal"
-npm install -D tinfra@0.6.1 @tinfra/cli@0.6.1 vitest@5 pg
+npm install -D tinfra @tinfra/cli vitest@5 pg @types/pg
 ```
 
 ## Declare the database
 
-`migrate` is your migration command. Tinfra runs it on the host with the database URL in `DATABASE_URL`.
+`migrate` is your migration command. Tinfra runs it on the host with the database URL in `DATABASE_URL`, so a tool that reads that variable works as it is, for example `migrate: ['npx', 'prisma', 'migrate', 'deploy']`.
 
 ```ts title="tinfra.config.ts"
 import { fileURLToPath } from 'node:url';
@@ -40,8 +40,11 @@ import { Client } from 'pg';
 
 const client = new Client({ connectionString: process.env.DATABASE_URL });
 await client.connect();
-await client.query('CREATE TABLE IF NOT EXISTS users (id integer PRIMARY KEY, name text NOT NULL)');
-await client.end();
+try {
+  await client.query('CREATE TABLE IF NOT EXISTS users (id integer PRIMARY KEY, name text NOT NULL)');
+} finally {
+  await client.end();
+}
 ```
 
 ## Generate the schema
@@ -95,13 +98,13 @@ import t from './tinfra.config';
 
 const test = t.test(vitest);
 
-test('persists a user', { needs: ['db'] }, async ({ db }) => {
+test('persists a user', async ({ db }) => {
   await db.client.insert('users', { id: 1, name: 'Ana' });
   expect(await db.client.get('users', 1)).toMatchObject({ name: 'Ana' });
   expect(await db.client.find('users', { name: 'Ana' })).toHaveLength(1);
 });
 
-test('starts empty', { needs: ['db'] }, async ({ db }) => {
+test('starts empty', async ({ db }) => {
   expect(await db.client.count('users')).toBe(0);
 });
 ```
@@ -171,8 +174,14 @@ await connection.end();
 - `insert` needs a primary key, because Tinfra reads the row back after inserting it.
 - `tinyint(1)` is a number, 0 or 1. `bigint` and `decimal` values arrive as strings.
 
+## See it run
+
+[tinfra-demo:real-infrastructure]
+
 ## Troubleshoot
 
 If introspection fails, check that Docker is reachable and the database driver is installed, then read the migration's own error. If `--check` fails, run introspection again and review the difference. An isolation error can mean the role may not create databases.
 
-Complete projects: [PostgreSQL](https://github.com/Luqueee/tinfra/tree/main/examples/database) and [MySQL](https://github.com/Luqueee/tinfra/tree/main/examples/mysql). To run one, follow [A PostgreSQL database per test](/docs/tinfra/examples/isolated-postgres).
+For parallel files, follow [Isolate PostgreSQL databases in Vitest](/docs/tinfra/recipes/parallel-postgres-vitest); options are listed in the [public API](/docs/tinfra/reference/api) and Docker needs in [requirements](/docs/tinfra/requirements).
+
+Complete projects: [PostgreSQL](https://github.com/Luqueee/tinfra/tree/v{{tinfraVersion}}/examples/database) and [MySQL](https://github.com/Luqueee/tinfra/tree/v{{tinfraVersion}}/examples/mysql). To run one, follow [A PostgreSQL database per test](/docs/tinfra/examples/isolated-postgres).

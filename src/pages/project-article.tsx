@@ -86,7 +86,9 @@ export function ProjectArticle({ project }: { project: Project }) {
             <ExternalLink href={project.repository}>GitHub <ArrowUpRight size={14} /></ExternalLink>
           </div>
         </div>
-        <ProjectSketch slug={project.slug} />
+        {project.slug === 'tinfra'
+          ? <div className="hidden min-[800px]:block"><ProjectSketch slug={project.slug} /></div>
+          : <ProjectSketch slug={project.slug} />}
       </header>
       <details className="border-t border-line py-3">
         <summary className="w-fit cursor-pointer font-note text-[23px] text-accent">On this page</summary>

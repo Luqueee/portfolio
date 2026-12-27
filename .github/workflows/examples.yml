@@ -1,0 +1,57 @@
+name: Tinfra examples
+on:
+  pull_request:
+    paths: ['content/docs/tinfra/**', 'content/demos/**', 'src/data/tinfra-release.json', 'scripts/*ts', '.github/workflows/examples.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Read the documented release
+        id: release
+        run: echo "version=$(jq -er .version src/data/tinfra-release.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: Luqueee/tinfra
+          ref: v${{ steps.release.outputs.version }}
+          path: release
+          persist-credentials: false
+      - name: Generate the npm demo outside the checkout
+        working-directory: ${{ runner.temp }}
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: npx --yes "tinfra@$VERSION" create demo
+      - run: node scripts/demo-sources.ts release "$RUNNER_TEMP/tinfra-demo"
+      - run: node scripts/check-examples.ts release
+      - name: Detect a newer npm release without relabelling old examples
+        if: github.event_name == 'schedule'
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: test "$(npm view tinfra version)" = "$VERSION"
+  infrastructure:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+          cache: false
+      - run: node scripts/check-examples.ts --infrastructure

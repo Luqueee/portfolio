@@ -28,8 +28,8 @@ import t from '../tinfra.config.ts';
 
 const test = t.test(nodeTest);
 
-test('the service received the database URL', { needs: ['api', 'db'] }, async ({ api, db }) => {
-  assert.equal(await (await fetch(api.url)).text(), db.url);
+test('the service received the inventory URL', async ({ api, inventory }) => {
+  assert.equal(await (await fetch(api.url)).text(), inventory.url);
 });
 ```
 
@@ -39,8 +39,8 @@ npx tinfra test --runner=node:test node/users.test.ts
 
 ```text title="Output"
 [start] Starting resources
-[success] Ready: db, api
-✔ the service received the database URL (11.598204ms)
+[success] Ready: inventory, api
+✔ the service received the inventory URL (11.598204ms)
 ℹ tests 1
 …
 ℹ pass 1
@@ -49,7 +49,7 @@ npx tinfra test --runner=node:test node/users.test.ts
 
 ## Run with Bun's test runner
 
-This needs `bun` on your `PATH`. Tinfra starts `bun test --isolate`, so every file gets its own scopes. Bun's per-test options (`timeout`, `retry`, `repeats`) go next to `needs`.
+This needs `bun` on your `PATH`. Tinfra starts `bun test --isolate`, so every file gets its own scopes. Bun's per-test options (`timeout`, `retry`, `repeats`) can be passed only in explicit mode, where the options object also lists the test's bindings in `needs`. With [inference](/docs/tinfra/guides/projects#how-tinfra-infers-what-a-test-uses) on, a test with options but no `needs` fails to load.
 
 ```ts title="bun/users.test.ts"
 import { expect } from 'bun:test';
@@ -58,13 +58,9 @@ import t from '../tinfra.config';
 
 const test = t.test(bunTest);
 
-test(
-  'the service received the database URL',
-  { needs: ['api', 'db'], timeout: 10_000 },
-  async ({ api, db }) => {
-    expect(await (await fetch(api.url)).text()).toBe(db.url);
-  },
-);
+test('the service received the inventory URL', async ({ api, inventory }) => {
+  expect(await (await fetch(api.url)).text()).toBe(inventory.url);
+});
 ```
 
 ```sh title="Terminal"
@@ -73,7 +69,7 @@ npx tinfra test --runner=bun:test bun/users.test.ts
 
 ```text title="Output"
 [start] Starting resources
-[success] Ready: db, api
+[success] Ready: inventory, api
 bun test v1.5.0 (9749a871a)
 
  1 pass
@@ -88,7 +84,7 @@ bun test v1.5.0 (9749a871a)
 ```ts title="script.ts"
 import t from './tinfra.config.ts';
 
-await using env = await t.start(['api', 'db']);
+await using env = await t.start(['api', 'inventory']);
 console.log(await (await fetch(env.api.url)).text());
 ```
 
@@ -97,7 +93,7 @@ node script.ts
 ```
 
 ```text title="Output"
-postgres://localhost:5432/app
+http://localhost:4000
 ```
 
-Await the work that depends on the services inside the script; they stop when `env` goes out of scope. The [Go checkout example](https://github.com/Luqueee/tinfra/tree/main/examples/go-checkout) uses explicit sessions to test a lost reply and a retry.
+Await the work that depends on the services inside the script; they stop when `env` goes out of scope. The [Go checkout example](https://github.com/Luqueee/tinfra/tree/v{{tinfraVersion}}/examples/go-checkout) uses explicit sessions to test a lost reply and a retry.

@@ -2,7 +2,7 @@
 title: A PostgreSQL database per test
 description: Run two tests that write to the same table without seeing each other's rows, then remove the isolation and watch one fail.
 group: Examples
-order: 130
+order: 410
 ---
 
 One test inserts a user. Another expects an empty table. Both pass in either order, and neither deletes a row.
@@ -11,7 +11,7 @@ One test inserts a user. Another expects an empty table. Both pass in either ord
 
 - Docker running. The first run downloads the PostgreSQL image.
 - Node 24, or 26 or newer, and Bun 1.5.0.
-- A disposable clone, because the script deletes the example's `.tinfra` directory when it ends:
+- A disposable clone, because the script deletes the example's `.tinfra` directory when it ends. It follows `main`, which can differ from the version published on npm:
 
 ```sh title="Terminal"
 git clone https://github.com/Luqueee/tinfra
@@ -49,14 +49,14 @@ import t from './tinfra.config';
 
 const test = t.test(vitest);
 
-test('writes to its own database', { needs: ['db'] }, async ({ db }) => {
+test('writes to its own database', async ({ db }) => {
   // `created_at` has a database default: it is not passed and comes back in the stored row.
   const ana = await db.client.insert('users', { id: 1, name: 'Ana' });
   expect(ana.created_at).toBeInstanceOf(Date);
   expect(await db.client.count('users')).toBe(1);
 });
 
-test('does not see the rows of another test', { needs: ['db'] }, async ({ db }) => {
+test('does not see the rows of another test', async ({ db }) => {
   expect(await db.client.count('users')).toBe(0);
 });
 ```

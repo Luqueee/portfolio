@@ -3,8 +3,9 @@ import { Link } from '../shared/link'
 import { CornerDownLeft, Search } from 'lucide-react'
 import { docsLibraries, type DocsLibrary } from '../../data/docs'
 import type { DocsPage } from '../../types/docs-page'
+import { trackEvent } from '../../lib/analytics'
 
-const never = () => () => {}
+const never = () => () => { }
 // One dialog per page. Not useId: the prerendered tree yields other ids than the client router, and React keeps the server's.
 const id = 'docs-search'
 
@@ -45,6 +46,7 @@ export function DocsSearch({ pages, current }: { pages: DocsPage[]; current: Doc
     if (dialog.current?.open) return
     search('')
     dialog.current?.showModal()
+    trackEvent('Docs search', { library: current })
   }
 
   useEffect(() => {

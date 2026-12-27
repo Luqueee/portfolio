@@ -2,7 +2,7 @@
 title: Diagnose a failed run
 description: Find the cause of a failed tinfra run from the error text it printed.
 group: Reference
-order: 150
+order: 530
 ---
 
 Narrow the failure to one file and add the stack:
@@ -29,10 +29,10 @@ The full message says `This package is ESM only but it was tried to load by requ
 
 ### Cannot find package 'vitest'
 
-The path in the message points into an npm or Bun cache. With 0.6.1, the command downloads `@tinfra/cli` into that cache, where it cannot see your `vitest`. Install both in the project, then run again:
+The path in the message points into an npm or Bun cache. The command downloads `@tinfra/cli` into that cache, where it cannot see your `vitest`. Install both in the project, then run again:
 
 ```sh title="Terminal"
-npm install --save-dev @tinfra/cli@0.6.1 vitest@5
+npm install --save-dev @tinfra/cli vitest@5
 ```
 
 The `node:test` runner does not need this.
@@ -53,7 +53,7 @@ No `bun` is on `PATH`. Install Bun, or use `--runner=vitest` or `--runner=node:t
 
 ### Unknown binding
 
-`Unknown binding "api"` means no binding has that name. Check the spelling in `needs` and `--only`, and which `tinfra.config.ts` you loaded.
+`Unknown binding "api"` means no binding has that name. Check the spelling in the test callback and `--only`, and which `tinfra.config.ts` you loaded.
 
 ### The host did not acquire
 
@@ -65,7 +65,9 @@ The message is `The host did not acquire: <names>; add them to its names`. A tes
 
 ### A callback does not receive a binding
 
-A test gets only what it lists in `needs`. A service that reads a database URL does not give the database to the test.
+A test gets only what its callback destructures. A service that reads a database URL does not give the database to the test.
+
+`Binding "api" is inferred only by tinfra test` means the test was not analyzed. Run it with `tinfra test`, declare it in the test file and check that the config does not turn inference off. See [what Tinfra can analyze](/docs/tinfra/guides/projects#how-tinfra-infers-what-a-test-uses).
 
 ## Startup
 

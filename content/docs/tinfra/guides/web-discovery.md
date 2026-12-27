@@ -15,7 +15,7 @@ In the project directory, run:
 npx tinfra discover-web
 ```
 
-For the [Next.js example](https://github.com/Luqueee/tinfra/tree/main/examples/next-ssr) it prints:
+For the [Next.js example](https://github.com/Luqueee/tinfra/tree/v{{tinfraVersion}}/examples/next-ssr) it prints:
 
 ```json title="Output"
 {
@@ -49,25 +49,46 @@ Copy the entries you want into `routeEvidence` of your contract. `routeAssociati
 
 ## Observe the running application
 
-Replace the contract path with a driver: `source: { kind: 'web', driver: 'playwright' }`, or `'puppeteer'`. The binding must be a `service` with an explicit command, `cwd`, fixed port and HTTP readiness check. Then run:
+Give the binding a driver instead of a contract path: `source: { kind: 'web', driver: 'playwright' }`, or `'puppeteer'`. The binding must be a `service` with an explicit command, `cwd`, fixed port and HTTP readiness check. [Test a site in a browser](/docs/tinfra/guides/browser) has a complete config and test. Then run:
 
 ```sh title="Terminal"
-npx tinfra generate
+npx tinfra test --generate
 ```
 
-`tinfra generate` and `tinfra test --generate` ask for consent in the terminal before they start that service and a separate browser. Without a terminal, or when you decline, they fail.
+`tinfra test --generate` asks for consent in the terminal before it starts that service and a separate browser. Without a terminal, or when you decline, it fails. `tinfra generate` does not observe: for a site with no Next.js or React Router route files it fails with `No supported web target found`.
 
 > Before you consent: page JavaScript and network requests run normally, so observation can change data or disclose it.
 
 Observation does not see requests that the server makes while rendering. What it records is evidence, not a declared model.
 
-A later `tinfra test` reuses saved observations after checking their manifest, hashes and static evidence, and warns that the live application was not verified. Missing, edited or locally stale files fail before resources start. `tinfra generate --check` stays offline and reports live-only evidence as unknown, not stale. When generation refuses to overwrite an edited or handwritten file, check who owns it before you delete it, then generate again.
+Reusing a saved observation requires complete static route coverage and matching files, hashes and manifest. Even then, `tinfra test` warns that it did not verify the live application. `tinfra generate --check` stays offline and cannot certify live evidence. With the plain Node server in the browser guide, both commands report stale files because there is no supported static route tree. Use `tinfra test --generate` for each run, or choose a declared contract for CI.
 
-Examples: [React Router SSR](https://github.com/Luqueee/tinfra/tree/main/examples/react-router-ssr) and [observed SSR](https://github.com/Luqueee/tinfra/tree/main/examples/observed-ssr).
+Examples: [React Router SSR](https://github.com/Luqueee/tinfra/tree/v{{tinfraVersion}}/examples/react-router-ssr) and [observed SSR](https://github.com/Luqueee/tinfra/tree/v{{tinfraVersion}}/examples/observed-ssr).
 
 ## Observe an application that already runs
 
-`observeWebAdapter` takes a target and a consent callback. It does not stop the application, click, fill or submit. These `limits` can be changed:
+`observeWebAdapter` takes a target and a consent callback. It does not stop the application, click, fill or submit. With the [browser guide's server](/docs/tinfra/guides/browser#start-from-a-page) running, this script prints what it observes:
+
+```ts title="observe.ts"
+import { observeWebAdapter, playwright, resolveWebDiscovery } from 'tinfra';
+
+const observer = observeWebAdapter(playwright(), {
+  target: 'http://127.0.0.1:3100/',
+  consent: () => process.argv.includes('--yes'),
+});
+const { evidence, diagnostics } = await resolveWebDiscovery([observer], {
+  cwd: process.cwd(),
+  signal: AbortSignal.timeout(60_000),
+  levelCap: 'N1',
+});
+console.log(evidence, diagnostics);
+```
+
+```sh title="Terminal"
+node observe.ts --yes
+```
+
+Without `--yes` the callback declines and no browser starts. These `limits` can be changed:
 
 | Limit | Default |
 |---|---|

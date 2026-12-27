@@ -26,10 +26,17 @@ export function PageMetadata() {
       document.querySelector(selector)?.setAttribute('content', content)
     }
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', pageUrl(path))
-    const alternate = document.querySelector('link[type="text/markdown"]')
+    let alternate = document.querySelector('link[type="text/markdown"]')
     const markdown = markdownUrl(path)
-    if (markdown) alternate?.setAttribute('href', markdown)
-    else alternate?.remove()
+    if (!markdown) alternate?.remove()
+    else {
+      if (!alternate) {
+        alternate = document.head.appendChild(document.createElement('link'))
+        alternate.setAttribute('rel', 'alternate')
+        alternate.setAttribute('type', 'text/markdown')
+      }
+      alternate.setAttribute('href', markdown)
+    }
     const data = document.querySelector('script[type="application/ld+json"]')
     if (data) data.textContent = JSON.stringify(getStructuredData(path))
   }, [pathname])

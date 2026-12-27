@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Github } from 'lucide-react'
 import { useLocation } from 'react-router'
+import { demos } from 'virtual:demos'
+import { TinfraDemo } from '../components/docs/demo'
+import { PageActions } from '../components/docs/page-actions'
+import { demoMarker } from '../lib/demos'
 import { Link } from '../components/shared/link'
 import type { Components } from 'react-markdown'
 import { BlogMarkdown, getBlogHeadings, type BlogHeading } from '../components/blog/blog-content'
@@ -38,6 +42,13 @@ export function DocsArticle({ page, pages }: { page: DocsPage; pages: DocsPage[]
   const headings = useMemo(() => getBlogHeadings(page.content), [page.content])
   const toc = useMemo(() => headings.filter(({ depth }) => depth === 2 || depth === 3), [headings])
   const active = useActiveHeading(toc)
+
+  const paragraph: Components['p'] = ({ children }) => {
+    const id = typeof children === 'string' ? demoMarker.exec(children)?.[1] : undefined
+    if (!id) return <p>{children}</p>
+    if (!demos[id]) throw new Error(`${page.path}: unknown demo "${id}"`)
+    return <TinfraDemo demo={demos[id]} />
+  }
 
   const heading = (Tag: 'h2' | 'h3'): Components['h2'] => ({ children, node }) => {
     const id = headings.find(({ line }) => line === node?.position?.start.line)?.id
@@ -83,11 +94,19 @@ export function DocsArticle({ page, pages }: { page: DocsPage; pages: DocsPage[]
         </nav>
 
         <div className="docs-main">
-          <p className="docs-crumb">{page.group}</p>
+          <nav aria-label="Breadcrumb" className="docs-crumb">
+            <ol>
+              <li><Link to="/">Home</Link></li>
+              {page.path !== `/docs/${page.library}` && <li><Link to={`/docs/${page.library}`}>{docsLibraries[page.library].name} docs</Link></li>}
+              <li>{page.group}</li>
+              <li aria-current="page">{page.title}</li>
+            </ol>
+          </nav>
           <h1>{page.title}</h1>
           <p className="docs-lead">{page.description}</p>
+          <PageActions key={page.path} page={page} />
           <article aria-label={page.title}>
-            <BlogMarkdown content={page.content} headings={headings} className="docs-prose" overrides={{ h2: heading('h2'), h3: heading('h3'), pre: DocsPre }} />
+            <BlogMarkdown content={page.content} headings={headings} className="docs-prose" overrides={{ h2: heading('h2'), h3: heading('h3'), p: paragraph, pre: DocsPre }} />
           </article>
           {(previous || next) && (
             <nav aria-label="Previous and next pages" className="docs-pager">

@@ -1,8 +1,8 @@
 ---
 title: CLI
-description: Every command and option of the tinfra 0.6.1 command line, with exit statuses.
+description: Every command and option of the tinfra command line, with exit statuses.
 group: Reference
-order: 140
+order: 500
 ---
 
 `tinfra` is the command of the `tinfra` package. It runs the matching version of `@tinfra/cli` through the package manager that launched it (`npm exec`, `pnpm dlx` or `bun x`), so the first run needs registry access. `@tinfra/cli` installed on its own is the same command named `tinfra-cli`.
@@ -182,7 +182,7 @@ Removes managed containers that interrupted runs left behind, and prints `Nothin
 
 ## Run from a checkout
 
-In a clone of the repository, build once and define the command for the current terminal:
+In a clone of the repository, which follows `main` and can differ from the published package, build once and define the command for the current terminal:
 
 ```sh title="Terminal"
 bun install --frozen-lockfile
@@ -191,4 +191,4 @@ checkout="$PWD"
 tinfra() { node "$checkout/packages/cli/dist/commands/bin.js" "$@"; }
 ```
 
-The signatures behind these commands are in the [API report](https://github.com/Luqueee/tinfra/blob/main/packages/tinfra/etc/index.api.md).
+The signatures behind these commands are in the [API report](https://github.com/Luqueee/tinfra/blob/v{{tinfraVersion}}/packages/tinfra/etc/index.api.md).

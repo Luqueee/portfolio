@@ -9,7 +9,7 @@ order: 60
 
 ## Before you start
 
-- A running gRPC service and its `.proto` file. The steps use this one, listening on `127.0.0.1:50051`:
+- A gRPC service and its `.proto` file. The steps use this one:
 
 ```proto title="proto/example.proto"
 syntax = "proto3";
@@ -30,10 +30,12 @@ message Item {
 }
 ```
 
-- These packages, and `"type": "module"` in `package.json`:
+- Node.js 24 and `"type": "module"` in `package.json`. Install the same Protobuf runtime and generator as Tinfra. Two different releases can produce incompatible descriptor types, even within the same major version. In a POSIX shell:
 
 ```sh title="Terminal"
-npm install -D tinfra@0.6.1 @grpc/grpc-js@1.14.3 @bufbuild/protobuf@2 @bufbuild/buf @bufbuild/protoc-gen-es@2
+npm install -D tinfra @grpc/grpc-js@1.14.3 @bufbuild/buf
+protobuf=$(node -p "require('./node_modules/tinfra/package.json').dependencies['@bufbuild/protobuf']")
+npm install -D --save-exact "@bufbuild/protobuf@$protobuf" "@bufbuild/protoc-gen-es@$protobuf"
 ```
 
 ## Generate the descriptor
@@ -51,7 +53,33 @@ npx buf generate proto
 
 The command prints nothing and writes `gen/example_pb.js` with its types.
 
+## Start a service
+
+To call your own service, skip this step and use its address. Otherwise, `grpc.serve` answers the method on `127.0.0.1`:
+
+```js title="server.js"
+import { GrpcStatusError, grpc } from 'tinfra';
+import { ExampleService } from './gen/example_pb.js';
+
+const server = await grpc.serve(
+  [
+    grpc.handle(ExampleService.method.get, ({ id }) => {
+      if (id !== '123') throw new GrpcStatusError(5, 'no such item');
+      return { id, name: 'Ana' };
+    }),
+  ],
+  { port: Number(process.env.PORT ?? 50051) },
+);
+console.log(server.address);
+```
+
+```sh title="Terminal"
+node server.js
+```
+
 ## Call the method
+
+Wait for `http://127.0.0.1:50051` to appear. Leave the service running and, in a second terminal, run this client:
 
 ```js title="get.js"
 import { grpc } from 'tinfra';
@@ -71,7 +99,7 @@ console.log(response);
 node get.js
 ```
 
-A service that knows item `123` answers with it:
+The service answers with item `123`:
 
 ```text title="Output"
 { '$typeName': 'example.v1.Item', id: '123', name: 'Ana' }
@@ -86,27 +114,16 @@ A service that knows item `123` answers with it:
 ```js title="get.js"
 const result = await method.result(
   { id: 'missing' },
-  {
-    timeoutMs: 5000,
-    signal: AbortSignal.timeout(6000),
-    metadata: { authorization: ['Bearer example'], 'request-bin': [new Uint8Array([0, 255])] },
-  },
+  { timeoutMs: 5000, metadata: { authorization: ['Bearer example'] } },
 );
-console.log(result.status, result.headers, result.trailers);
-if ('error' in result) console.error(result.error, result.decodeError);
-else console.log(result.data);
+console.log(result.status);
 ```
-
-For a service that answers `NOT_FOUND`, the output starts:
 
 ```text title="Output"
-{ code: 5, message: 'no such item' } {} {
-  'content-type': [ 'application/grpc+proto' ],
-…
-Error: 5 NOT_FOUND: no such item
+{ code: 5, message: 'no such item' }
 ```
 
-Metadata maps a key to an array of strings or bytes. A failed result can still hold decoded data, and `decodeError` reports a decoding failure on its own.
+A failed result has an `error`, can still hold decoded data, and reports a decoding failure on its own in `decodeError`. Metadata maps a key to an array of strings, or of bytes for keys that end in `-bin`. Pass `signal` to cancel a call.
 
 ## Choose the transport
 
@@ -122,8 +139,8 @@ If the connection fails, check that the URL scheme matches the security kind, th
 
 ## Streaming and generated clients
 
-Client, server and bidirectional streaming methods bind the same way and use `open` instead of `call`. See [ADR 0019](https://github.com/Luqueee/tinfra/blob/main/docs/decisions/0019-grpc-streaming-clients.md). Deadlines, cancellation, metadata and disposal work the same.
+Client, server and bidirectional streaming methods bind the same way and use `open` instead of `call`. See [ADR 0019](https://github.com/Luqueee/tinfra/blob/v{{tinfraVersion}}/docs/decisions/0019-grpc-streaming-clients.md). Deadlines, cancellation, metadata and disposal work the same.
 
-To generate clients, `importDescriptorSet` turns a compiled descriptor set into an RPC contract and `generateClients` writes the client files. The set must include the files and method definitions of the selected methods. Generated clients have `call` for unary methods and `open` for streaming ones. See [Generate typed clients](/docs/tinfra/guides/generation).
+For a typed client that Tinfra starts with the service in a test, use the compiled descriptor set as a [project source](/docs/tinfra/guides/generation#import-an-openapi-or-protobuf-file).
 
 Tinfra has no Kafka, MQTT or WebSocket client, and a Redis resource URL is not a generated protocol client. Use the protocol's own library; Tinfra can still [start and stop the server](/docs/tinfra/guides/resources).

@@ -13,7 +13,7 @@ order: 41
 - A project with `"type": "module"` in `package.json`.
 
 ```sh title="Terminal"
-npm install -D tinfra@0.6.1 @tinfra/cli@0.6.1 vitest@5
+npm install -D tinfra @tinfra/cli vitest@5
 ```
 
 ## Declare the database
@@ -40,13 +40,13 @@ import t from './tinfra.config';
 
 const test = t.test(vitest);
 
-test('stores a user', { needs: ['db'] }, async ({ db }) => {
+test('stores a user', async ({ db }) => {
   const ana = await db.client.insert('users', { name: 'Ana' });
-  expect(await db.client.get('users', { _id: ana._id })).toEqual(ana);
+  expect(await db.client.get('users', { name: 'Ana' })).toEqual(ana);
   expect(await db.client.find('users', { name: 'Ana' })).toHaveLength(1);
 });
 
-test('starts empty', { needs: ['db'] }, async ({ db }) => {
+test('starts empty', async ({ db }) => {
   expect(await db.client.count('users')).toBe(0);
 });
 ```
