@@ -284,4 +284,4 @@ It does not write your tests. `tinfra add .` inspects an existing project withou
 
 Services can also run away from your machine, on a remote Docker host over SSH, or inside a microVM. One of those options is [Nestlet](/projects/nestlet), my own VM runtime, although that adapter is still pinned to one of its earlier versions.
 
-[Read the documentation](https://tinfra.luqueee.dev/) · [Explore the examples](https://github.com/Luqueee/tinfra/tree/main/examples) · [Read the source](https://github.com/Luqueee/tinfra)
+[Read the documentation](https://luqueee.dev/docs/tinfra/) · [Explore the examples](https://github.com/Luqueee/tinfra/tree/main/examples) · [Read the source](https://github.com/Luqueee/tinfra)

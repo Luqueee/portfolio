@@ -7,7 +7,7 @@ export const projects = [
     kind: 'TypeScript · Testing',
     description: 'Integration tests in TypeScript against real services and databases, whatever language they are written in.',
     articleDescription: 'Inside Tinfra: test infrastructure that adapts to your codebase, from a single client to containers started for each run, a private database per test, contracts and clients generated from the service, and tests for what happens when a reply is lost.',
-    website: 'https://tinfra.luqueee.dev/',
+    website: 'https://luqueee.dev/docs/tinfra/',
     repository: 'https://github.com/Luqueee/tinfra',
   },
   {
