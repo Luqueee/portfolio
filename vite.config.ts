@@ -4,12 +4,14 @@ import tailwindcss from '@tailwindcss/vite'
 import { metadataMarkup } from './src/lib/seo'
 import { spotifyApi } from './server/vite-spotify'
 import { blogContent } from './server/blog'
+import { docsContent } from './server/docs'
 
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
     blogContent(),
+    docsContent(),
     spotifyApi(),
     {
       name: 'portfolio-seo-head',
