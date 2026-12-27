@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Clock3 } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link } from '../components/shared/link'
 import type { BlogPost } from '../types/blog-post'
 import { BlogMarkdown, getBlogHeadings } from '../components/blog/blog-content'
 import { formatBlogDate } from '../components/blog/format-date'
@@ -46,7 +46,7 @@ export function BlogArticle({ post, posts }: { post: BlogPost; posts: BlogPost[]
         </details>
       )}
       <article aria-label={post.title}>
-        <BlogMarkdown content={post.content} headings={headings} />
+        <BlogMarkdown content={post.content} headings={headings} images={post.images} />
       </article>
 
       {relatedPosts.length > 0 && (

@@ -1,8 +1,11 @@
 import { posts } from 'virtual:blog'
 import { docsPages } from 'virtual:docs'
 import {
+  canonicalPath,
   isPagePath as isSeoPagePath,
+  markdownUrl,
   metadataMarkup,
+  notFoundMarkup,
   pageUrl,
   pageMetadata,
   pageType,
@@ -10,7 +13,7 @@ import {
 } from '../lib/seo'
 import type { PagePath } from '../lib/seo'
 
-export { docsPages, posts, pageType, pageUrl }
+export { canonicalPath, docsPages, markdownUrl, notFoundMarkup, posts, pageType, pageUrl }
 export type { PagePath }
 
 export function isPagePath(path: string): path is PagePath {

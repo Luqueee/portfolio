@@ -1,5 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link } from '../../shared/link'
 import { Reveal } from '../../shared/reveal'
 
 const kenabot = {
@@ -26,7 +26,7 @@ function Feature() {
           <p className="m-0 text-[12px] text-muted">{kenabot.role} · {kenabot.period}</p>
         </div>
         <div className="aspect-[1922/818] overflow-hidden rounded-[10px] border border-line">
-          <img src={kenabot.banner} alt="Kenabot" width={1922} height={818} className="size-full object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:ease-editorial motion-safe:group-hover/kenabot:scale-[1.02]" />
+          <img src={kenabot.banner} alt="Kenabot logo with the Spanish tagline “El bot multifunción que tu servidor necesita”" width={1922} height={818} className="size-full object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:ease-editorial motion-safe:group-hover/kenabot:scale-[1.02]" />
         </div>
         <div className="mt-[22px] grid grid-cols-[auto_minmax(0,1fr)] gap-x-[48px] gap-y-[18px] max-[641px]:grid-cols-1">
           <dl className="m-0 flex items-center gap-[32px] self-center">

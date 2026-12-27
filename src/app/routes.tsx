@@ -10,6 +10,7 @@ import { docsPages, posts, type PagePath } from './seo'
 import { BlogIndex } from '../pages/blog'
 import { BlogArticle } from '../pages/blog-article'
 import { DocsArticle } from '../pages/docs-article'
+import { NotFound } from '../pages/not-found'
 
 // The browser and prerenderer consume the same page definitions.
 export const pageRoutes: { path: PagePath; element: ReactElement }[] = [
@@ -25,6 +26,6 @@ export const pageRoutes: { path: PagePath; element: ReactElement }[] = [
 export const routes: RouteObject[] = [
   {
     element: <SiteLayout />,
-    children: [...pageRoutes, { path: '/docs', element: <Navigate to="/docs/tinfra" replace /> }, { path: '*', element: <Navigate to="/" replace /> }],
+    children: [...pageRoutes, { path: '/docs', element: <Navigate to="/docs/tinfra/" replace /> }, { path: '*', element: <NotFound /> }],
   },
 ]

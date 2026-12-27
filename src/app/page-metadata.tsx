@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react'
 import { useLocation } from 'react-router'
-import { getPageMetadata, getStructuredData, isPagePath, pageType, pageUrl } from './seo'
+import { getPageMetadata, getStructuredData, isPagePath, markdownUrl, pageType, pageUrl } from './seo'
 import { socialImage } from '../lib/seo'
 
 export function PageMetadata() {
@@ -26,6 +26,10 @@ export function PageMetadata() {
       document.querySelector(selector)?.setAttribute('content', content)
     }
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', pageUrl(path))
+    const alternate = document.querySelector('link[type="text/markdown"]')
+    const markdown = markdownUrl(path)
+    if (markdown) alternate?.setAttribute('href', markdown)
+    else alternate?.remove()
     const data = document.querySelector('script[type="application/ld+json"]')
     if (data) data.textContent = JSON.stringify(getStructuredData(path))
   }, [pathname])

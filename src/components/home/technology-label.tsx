@@ -7,7 +7,7 @@ export function TechnologyLabel({ name, inline = false }: { name: Technology; in
   const iconWidth = name === 'Go' ? 'w-[23px]' : 'w-[15px]'
   return (
     <span className={`inline-flex items-center gap-[5px] bg-soft align-baseline ${appearance}`}>
-      <img className={`h-[15px] flex-none object-contain ${iconWidth}`} src={`https://svgl.app/library/${technologies[name]}`} alt="" aria-hidden="true" width="15" height="15" />
+      <img className={`h-[15px] flex-none object-contain ${iconWidth}`} src={`https://svgl.app/library/${technologies[name]}`} alt="" aria-hidden="true" width={name === 'Go' ? 23 : 15} height="15" loading="lazy" />
       {name}
     </span>
   )

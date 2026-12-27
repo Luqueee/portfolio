@@ -1,5 +1,5 @@
 import { ArrowUpRight, Github, Instagram, Mail } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link } from '../components/shared/link'
 import { email, everydayTechnologies, experience, socialLinks } from '../data/profile'
 import { ExternalLink } from '../components/shared/external-link'
 import { Lead, PageContent, PageHeading } from '../components/shared/page'

@@ -1,5 +1,5 @@
 import { ArrowUpRight, Clock3 } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link } from '../components/shared/link'
 import type { BlogPost } from '../types/blog-post'
 import { formatBlogDate } from '../components/blog/format-date'
 import { BackLink, Lead, PageContent, PageHeading } from '../components/shared/page'

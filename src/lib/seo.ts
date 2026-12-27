@@ -5,6 +5,9 @@ import type { DocsPage } from '../types/docs-page'
 export const siteUrl = 'https://luqueee.dev'
 export const socialImage = `${siteUrl}/og.png`
 
+const author = { '@type': 'Person', '@id': `${siteUrl}/#person`, name: 'luqueee', url: `${siteUrl}/` }
+export const feedTitle = 'luqueee — Blog'
+
 export type PagePath = '/' | '/projects' | '/blog' | `/blog/${string}` | `/docs/${string}` | '/experience/kenabot' | Project['path']
 export type BlogPost = { slug: string; title: string; description: string; date: string }
 export type PageMetadata = { title: string; description: string }
@@ -45,8 +48,28 @@ export function isPagePath(path: string, posts: readonly BlogPost[] = [], docs: 
   return Object.hasOwn(pages, path) || posts.some((post) => path === `/blog/${post.slug}`) || docs.some((doc) => path === doc.path)
 }
 
+/** The one form every internal URL takes: a trailing slash, except on files. */
+export function canonicalPath(href: string) {
+  if (!href.startsWith('/') || href.startsWith('//')) return href
+  const [, path, suffix] = /^([^?#]*)(.*)$/.exec(href)!
+  return path.endsWith('/') || /\.[a-z0-9]+$/i.test(path) ? href : `${path}/${suffix}`
+}
+
 export function pageUrl(path: PagePath) {
-  return `${siteUrl}${path === '/' ? '/' : `${path}/`}`
+  return `${siteUrl}${canonicalPath(path)}`
+}
+
+/** Articles have a Markdown copy next to their HTML; index pages do not. */
+export function markdownUrl(path: PagePath) {
+  return path === '/' || path === '/projects' || path === '/blog' ? undefined : `${pageUrl(path)}index.md`
+}
+
+function breadcrumbs(...items: [string, PagePath][]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map(([name, path], index) => ({ '@type': 'ListItem', position: index + 1, name, item: pageUrl(path) })),
+  }
 }
 
 export function pageType(path: PagePath) {
@@ -62,17 +85,18 @@ export function structuredData(path: PagePath, posts: readonly BlogPost[] = [], 
     return [
       {
         '@context': 'https://schema.org',
-        '@type': 'Person',
-        name: 'luqueee',
-        url: siteUrl,
+        ...author,
+        alternateName: 'Adrià Cabrera',
         sameAs: ['https://github.com/luqueee', 'https://www.instagram.com/adria.cabreraa'],
       },
       {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
+        '@id': `${siteUrl}/#website`,
         name: 'luqueee',
-        url: siteUrl,
+        url: pageUrl('/'),
         inLanguage: 'en',
+        publisher: { '@id': author['@id'] },
       },
     ]
   }
@@ -93,24 +117,31 @@ export function structuredData(path: PagePath, posts: readonly BlogPost[] = [], 
     },
   }]
 
-  if (path === '/experience/kenabot') return [{
+  const article = {
     '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline: page.title,
+    '@id': `${pageUrl(path)}#article`,
+    headline: doc?.title ?? post?.title ?? page.title,
     description: page.description,
-    url: pageUrl(path),
-    author: { '@type': 'Person', name: 'luqueee', url: siteUrl },
-  }]
-
-  if (doc) return [{
-    '@context': 'https://schema.org',
-    '@type': 'TechArticle',
-    headline: doc.title,
-    description: doc.description,
     inLanguage: 'en',
     url: pageUrl(path),
-    author: { '@type': 'Person', name: 'luqueee', url: siteUrl },
-  }]
+    mainEntityOfPage: pageUrl(path),
+    image: socialImage,
+    author,
+  }
+
+  if (path === '/experience/kenabot') return [{ ...article, '@type': 'Article' }]
+
+  if (doc) {
+    const library = `/docs/${doc.library}` as const
+    return [
+      { ...article, '@type': 'TechArticle' },
+      breadcrumbs(
+        ['Home', '/'],
+        [`${docsLibraries[doc.library].name} docs`, library],
+        ...(path === library ? [] : [[doc.title, path] as [string, PagePath]]),
+      ),
+    ]
+  }
 
   if (path === '/blog') return [{
     '@context': 'https://schema.org',
@@ -119,30 +150,17 @@ export function structuredData(path: PagePath, posts: readonly BlogPost[] = [], 
     url: pageUrl(path),
   }]
 
-  if (post) return [{
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline: post.title,
-    description: post.description,
-    datePublished: post.date,
-    inLanguage: 'en',
-    url: pageUrl(path),
-    author: { '@type': 'Person', name: 'luqueee', url: siteUrl },
-  }]
+  if (post) return [{ ...article, '@type': 'BlogPosting', datePublished: post.date }]
 
   return [{
     '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline: page.title,
+    '@type': 'SoftwareSourceCode',
+    '@id': `${pageUrl(path)}#code`,
+    name: project!.name,
     description: page.description,
     url: pageUrl(path),
-    author: { '@type': 'Person', name: 'luqueee', url: siteUrl },
-    about: {
-      '@type': 'SoftwareApplication',
-      name: project!.name,
-      url: project!.website,
-      codeRepository: project!.repository,
-    },
+    codeRepository: project!.repository,
+    author,
   }]
 }
 
@@ -150,9 +168,26 @@ function escapeAttribute(value: string) {
   return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 }
 
+function markup(tags: string[]) {
+  return `<!-- SEO_START -->\n    ${tags.join('\n    ')}\n    <!-- SEO_END -->`
+}
+
+const feedLink = `<link rel="alternate" type="application/rss+xml" title="${feedTitle}" href="${siteUrl}/rss.xml" />`
+
+export function notFoundMarkup() {
+  return markup([
+    '<title>Page not found — luqueee</title>',
+    '<meta name="description" content="This page does not exist." />',
+    '<meta name="robots" content="noindex" />',
+    feedLink,
+  ])
+}
+
 export function metadataMarkup(path: PagePath, posts: readonly BlogPost[] = [], docs: readonly DocsPage[] = []) {
   const { title, description } = pageMetadata(path, posts, docs)
-  const tags = [
+  const markdown = markdownUrl(path)
+  const post = posts.find((item) => path === `/blog/${item.slug}`)
+  return markup([
     `<title>${escapeAttribute(title)}</title>`,
     `<meta name="description" content="${escapeAttribute(description)}" />`,
     `<link rel="canonical" href="${pageUrl(path)}" />`,
@@ -172,6 +207,8 @@ export function metadataMarkup(path: PagePath, posts: readonly BlogPost[] = [], 
     `<meta name="twitter:description" content="${escapeAttribute(description)}" />`,
     `<meta name="twitter:image" content="${socialImage}" />`,
     `<script type="application/ld+json">${JSON.stringify(structuredData(path, posts, docs)).replaceAll('<', '\\u003c')}</script>`,
-  ]
-  return `<!-- SEO_START -->\n    ${tags.join('\n    ')}\n    <!-- SEO_END -->`
+    feedLink,
+    ...(markdown ? [`<link rel="alternate" type="text/markdown" href="${markdown}" />`] : []),
+    ...(post ? [`<meta property="article:published_time" content="${post.date}" />`] : []),
+  ])
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react'
-import { Link } from 'react-router'
+import { Link } from '../shared/link'
 import { CornerDownLeft, Search } from 'lucide-react'
 import { docsLibraries, type DocsLibrary } from '../../data/docs'
 import type { DocsPage } from '../../types/docs-page'

@@ -6,4 +6,5 @@ export type BlogPost = {
   tags: string[]
   readingMinutes: number
   content: string
+  images?: Record<string, { width: number; height: number } | undefined>
 }
