@@ -2,6 +2,7 @@ import { Children, isValidElement, useState, type ReactElement, type ReactNode }
 import { Check, Copy } from 'lucide-react'
 import hljs from 'highlight.js/lib/common'
 import 'highlight.js/styles/github-dark.css'
+import { trackEvent } from '../../lib/analytics'
 
 // Project-owned adaptation of shadcn/ui Code Block's header/action pattern.
 // Keep highlight.js here per the blog contract; this is not the installed shadcn component.
@@ -13,6 +14,7 @@ export function useCopyCode(code: string) {
   async function copyCode() {
     try {
       await navigator.clipboard.writeText(code)
+      trackEvent('Copy code', { page: window.location.pathname, quickstart: String(/\btinfra create demo\b/.test(code)) })
       setCopied(true)
       setCopyFailed(false)
       window.setTimeout(() => setCopied(false), 1800)
@@ -43,7 +45,7 @@ function CodeBlock({ className, children }: { className?: string; children: Reac
           {copied ? 'Copied' : 'Copy'}
         </button>
       </figcaption>
-      <pre className="m-0 overflow-x-auto px-[17px] py-[15px] text-[12px] leading-[1.8] max-[641px]:px-[13px] max-[641px]:text-[11px]"><code className={`font-[family-name:monospace] ${validLanguage ? `language-${validLanguage}` : ''}`} dangerouslySetInnerHTML={{ __html: highlighted }} /></pre>
+      <pre tabIndex={0} className="m-0 overflow-x-auto px-[17px] py-[15px] text-[12px] leading-[1.8] focus-visible:outline-offset-[-2px] max-[641px]:px-[13px] max-[641px]:text-[11px]"><code className={`font-[family-name:monospace] ${validLanguage ? `language-${validLanguage}` : ''}`} dangerouslySetInnerHTML={{ __html: highlighted }} /></pre>
       <span className="sr-only" aria-live="polite">{copyFailed ? 'Unable to copy code.' : copied ? 'Code copied to clipboard.' : ''}</span>
     </figure>
   )

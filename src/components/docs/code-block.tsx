@@ -27,18 +27,11 @@ function parseMeta(meta: string) {
   return { title, marked }
 }
 
-export function DocsPre({ node }: ExtraProps) {
-  const code = node?.children[0]
-  const element = code?.type === 'element' ? code : undefined
-  const text = element?.children[0]
-  const source = text?.type === 'text' ? text.value.replace(/\n$/, '') : ''
-  const language = /language-([\w-]+)/.exec(String(element?.properties.className ?? ''))?.[1]
-  const { title, marked } = parseMeta((element?.data as { meta?: string } | undefined)?.meta ?? '')
+export function CodeFigure({ source, language, label, marked }: { source: string; language?: string; label: string; marked?: Set<number> }) {
   const known = language && hljs.getLanguage(language) ? language : 'plaintext'
   const rows = splitLines(hljs.highlight(source, { language: known }).value)
-    .map((line, index) => `<span class="docs-row${marked.has(index + 1) ? ' docs-hit' : ''}">${line}</span>`)
+    .map((line, index) => `<span class="docs-row${marked?.has(index + 1) ? ' docs-hit' : ''}">${line}</span>`)
     .join('')
-  const label = title ?? (/^(?:sh|bash|shell|console)$/.test(language ?? '') ? 'Terminal' : language ?? 'Code')
   const { copied, copyFailed, copyCode } = useCopyCode(source)
 
   return (
@@ -54,4 +47,15 @@ export function DocsPre({ node }: ExtraProps) {
       <span className="sr-only" aria-live="polite">{copyFailed ? 'Unable to copy code.' : copied ? 'Code copied to clipboard.' : ''}</span>
     </figure>
   )
+}
+
+export function DocsPre({ node }: ExtraProps) {
+  const code = node?.children[0]
+  const element = code?.type === 'element' ? code : undefined
+  const text = element?.children[0]
+  const source = text?.type === 'text' ? text.value.replace(/\n$/, '') : ''
+  const language = /language-([\w-]+)/.exec(String(element?.properties.className ?? ''))?.[1]
+  const { title, marked } = parseMeta((element?.data as { meta?: string } | undefined)?.meta ?? '')
+  const label = title ?? (/^(?:sh|bash|shell|console)$/.test(language ?? '') ? 'Terminal' : language ?? 'Code')
+  return <CodeFigure source={source} language={language} label={label} marked={marked} />
 }

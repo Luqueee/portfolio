@@ -1,5 +1,5 @@
 import { projects, type Project } from '../data/projects'
-import { docsLibraries } from '../data/docs'
+import { docsLibraries, tinfraSoftware } from '../data/docs'
 import type { DocsPage } from '../types/docs-page'
 
 export const siteUrl = 'https://luqueee.dev'
@@ -31,13 +31,17 @@ export const pages = {
   },
   ...Object.fromEntries(projects.map((project) => [
     project.path,
-    { title: `${project.name} — Projects — luqueee`, description: project.articleDescription },
+    { title: 'seoTitle' in project ? project.seoTitle : `${project.name} — Projects — luqueee`, description: project.articleDescription },
   ])),
 } as Record<string, PageMetadata>
 
 export function pageMetadata(path: PagePath, posts: readonly BlogPost[] = [], docs: readonly DocsPage[] = []): PageMetadata {
   const doc = docs.find((item) => path === item.path)
-  if (doc) return { title: `${doc.title} — ${docsLibraries[doc.library].name} docs — luqueee`, description: doc.description }
+  if (doc) {
+    const library = docsLibraries[doc.library].name
+    const title = doc.library === 'tinfra' ? `${doc.title} | ${library}` : `${doc.title} — ${library} docs — luqueee`
+    return { title: doc.seoTitle ?? title, description: doc.description }
+  }
   const post = posts.find((item) => path === `/blog/${item.slug}`)
   return post
     ? { title: `${post.title} — Blog — luqueee`, description: post.description }
@@ -134,7 +138,12 @@ export function structuredData(path: PagePath, posts: readonly BlogPost[] = [], 
   if (doc) {
     const library = `/docs/${doc.library}` as const
     return [
-      { ...article, '@type': 'TechArticle' },
+      {
+        ...article,
+        '@type': 'TechArticle',
+        isPartOf: { '@id': `${siteUrl}/#website` },
+        ...(doc.library === 'tinfra' ? { about: path === library ? tinfraSoftware : { '@type': tinfraSoftware['@type'], '@id': tinfraSoftware['@id'], name: tinfraSoftware.name, codeRepository: tinfraSoftware.codeRepository } } : {}),
+      },
       breadcrumbs(
         ['Home', '/'],
         [`${docsLibraries[doc.library].name} docs`, library],
@@ -150,18 +159,26 @@ export function structuredData(path: PagePath, posts: readonly BlogPost[] = [], 
     url: pageUrl(path),
   }]
 
-  if (post) return [{ ...article, '@type': 'BlogPosting', datePublished: post.date }]
+  if (post) return [
+    { ...article, '@type': 'BlogPosting', datePublished: post.date },
+    breadcrumbs(['Home', '/'], ['Blog', '/blog'], [post.title, path]),
+  ]
 
-  return [{
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareSourceCode',
-    '@id': `${pageUrl(path)}#code`,
-    name: project!.name,
-    description: page.description,
-    url: pageUrl(path),
-    codeRepository: project!.repository,
-    author,
-  }]
+  return [
+    {
+      '@context': 'https://schema.org',
+      ...(project!.slug === 'tinfra' ? tinfraSoftware : {
+        '@type': 'SoftwareSourceCode',
+        '@id': `${pageUrl(path)}#code`,
+        name: project!.name,
+        description: page.description,
+        url: pageUrl(path),
+        codeRepository: project!.repository,
+      }),
+      author,
+    },
+    breadcrumbs(['Home', '/'], ['Projects', '/projects'], [project!.name, path]),
+  ]
 }
 
 function escapeAttribute(value: string) {

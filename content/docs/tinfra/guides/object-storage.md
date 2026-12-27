@@ -1,88 +1,81 @@
 ---
 title: Test object storage
-description: Point a test at an S3-compatible endpoint you run and write, read and delete an object with the AWS SDK.
+description: Start an S3-compatible store for a test run and write and read an object with the AWS SDK.
 group: Guides
 order: 44
 ---
 
-Tinfra has no object-storage resource and no bucket client. `external()` hands your test the URL of a store that already runs, and the test uses that store's SDK.
+Tinfra has no object-storage resource and no bucket client, but `container()` runs any image and the test uses the store's own SDK. Here the store is [S3Mock](https://github.com/adobe/S3Mock).
 
 ## Before you start
 
+- Docker running.
 - A project with `"type": "module"` in `package.json`.
 - These packages:
 
 ```sh title="Terminal"
-npm install -D tinfra@0.6.1 @tinfra/cli@0.6.1 vitest@5 @aws-sdk/client-s3
+npm install -D tinfra @tinfra/cli vitest@5 @aws-sdk/client-s3
 ```
 
-## Start a test store
+## Declare the store
 
-Any S3-compatible test endpoint works. To get one with Docker, start S3Mock:
-
-```sh title="Terminal"
-docker run -d --rm --name s3 -p 127.0.0.1:9090:9090 adobe/s3mock
-```
-
-S3Mock takes a few seconds to accept connections.
-
-## Declare the endpoint
+`container()` starts S3Mock on a free port and waits until it answers. `value` builds one S3 client per worker and destroys it afterwards.
 
 ```ts title="tinfra.config.ts"
-import { external, tinfra } from 'tinfra';
+import { S3Client } from '@aws-sdk/client-s3';
+import { container, docker, tinfra } from 'tinfra';
 
-const url = process.env.S3_ENDPOINT;
-if (!url) throw new Error('Set S3_ENDPOINT to a test object store');
-
-export default tinfra.bind('objects', external({ url }));
+export default tinfra
+  .testing({ inferNeeds: true })
+  .use(docker())
+  .bind(
+    'objects',
+    container({
+      image: 'adobe/s3mock',
+      port: 9090,
+      ready: { type: 'http', path: '/' },
+      expose: { url: ({ host, port }) => `http://${host}:${port}` },
+    }),
+  )
+  .value(
+    's3',
+    ({ objects }) =>
+      new S3Client({
+        endpoint: objects.url,
+        region: 'us-east-1',
+        forcePathStyle: true,
+        // S3Mock accepts any pair. These are not real credentials.
+        credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
+      }),
+    { scope: 'session', needs: ['objects'], dispose: (client) => client.destroy() },
+  );
 ```
-
-Keep the check: with an empty endpoint, the AWS SDK sends the requests to AWS.
 
 ## Write the test
 
-The test creates its own bucket and removes it, because Tinfra neither isolates nor deletes anything in a borrowed store.
+The container and its objects are removed when the run ends, so the test has nothing to delete. A random bucket name keeps tests apart while they share the store.
 
 ```ts title="objects.test.ts"
 import { randomUUID } from 'node:crypto';
-import {
-  S3Client,
-  CreateBucketCommand,
-  PutObjectCommand,
-  GetObjectCommand,
-  DeleteObjectCommand,
-  DeleteBucketCommand,
-} from '@aws-sdk/client-s3';
+import { CreateBucketCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { expect } from 'vitest';
 import { vitest } from 'tinfra/vitest';
 import t from './tinfra.config';
 
 const test = t.test(vitest);
 
-test('stores an object', { needs: ['objects'] }, async ({ objects }) => {
-  const client = new S3Client({ endpoint: objects.url, region: 'us-east-1', forcePathStyle: true });
+test('stores an object', async ({ s3 }) => {
   const Bucket = `tinfra-${randomUUID()}`;
   const Key = 'hello.txt';
-  await client.send(new CreateBucketCommand({ Bucket }));
-  try {
-    await client.send(new PutObjectCommand({ Bucket, Key, Body: 'hello' }));
-    const object = await client.send(new GetObjectCommand({ Bucket, Key }));
-    expect(await object.Body?.transformToString()).toBe('hello');
-  } finally {
-    try {
-      await client.send(new DeleteObjectCommand({ Bucket, Key }));
-      await client.send(new DeleteBucketCommand({ Bucket }));
-    } finally {
-      client.destroy();
-    }
-  }
+  await s3.send(new CreateBucketCommand({ Bucket }));
+  await s3.send(new PutObjectCommand({ Bucket, Key, Body: 'hello' }));
+  const object = await s3.send(new GetObjectCommand({ Bucket, Key }));
+  expect(await object.Body?.transformToString()).toBe('hello');
 });
 ```
 
-The AWS SDK reads credentials from the environment. S3Mock accepts any pair:
-
 ```sh title="Terminal"
-S3_ENDPOINT=http://127.0.0.1:9090 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test npx tinfra test
+npx tinfra test
 ```
 
 ```text title="Output"
@@ -93,12 +86,19 @@ S3_ENDPOINT=http://127.0.0.1:9090 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=t
       Tests  1 passed (1)
 ```
 
-`Ready: objects` does not mean the store answered: Tinfra does not check a borrowed endpoint. A store that is down fails inside the test with `connect ECONNREFUSED`. Bucket naming rules and path-style support differ between providers. If cleanup fails, read the provider's logs and remove the leftover bucket. Never point a test that deletes data at production.
+Bucket naming rules and path-style support differ between providers, so S3Mock does not prove your provider accepts the same calls.
 
-## Clean up
+## Use a store that already runs
 
-```sh title="Terminal"
-docker stop s3
+To test against a real provider or a shared test store, borrow it with `external` instead of starting a container. Keep the check: with an empty endpoint, the AWS SDK sends the requests to AWS.
+
+```ts title="tinfra.config.ts"
+import { external, tinfra } from 'tinfra';
+
+const url = process.env.S3_ENDPOINT;
+if (!url) throw new Error('Set S3_ENDPOINT to a test object store');
+
+export default tinfra.testing({ inferNeeds: true }).bind('objects', external({ url }));
 ```
 
-To have Tinfra start and remove the store itself, put it in a Compose file and [use the stack](/docs/tinfra/guides/resources#use-a-compose-file). `down -v` also deletes its volumes. The [borrowed resources example](https://github.com/Luqueee/tinfra/tree/main/examples/object) shows `external` without object storage.
+Create the client from `objects.url` and leave `credentials` out, so the SDK reads them from the environment. Tinfra neither checks, isolates nor cleans a borrowed store: the test must delete the objects and buckets it creates, and a store that is down fails inside the test. Never point a test that deletes data at production.

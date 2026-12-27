@@ -14,8 +14,9 @@ You need Node.js 24. No Docker. In an empty directory:
 ```sh title="Terminal"
 npm init -y
 npm pkg set type=module
-npm install --save-dev tinfra@0.6.1 @tinfra/cli@0.6.1 vitest@5
+npm install --save-dev tinfra @tinfra/cli vitest@5
 npm install express
+npm install --save-dev @types/express
 ```
 
 ## Declare the source
@@ -38,7 +39,7 @@ export { server };
 ```ts title="tinfra.config.ts"
 import { service, tinfra } from 'tinfra';
 
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   service({
     command: ['node', 'server.ts'],
@@ -79,7 +80,7 @@ Add the import and the `contract` line to the binding, keeping `source`:
 import { service, tinfra } from 'tinfra';
 import { contract } from './.tinfra/api/contract';
 
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   service({
     command: ['node', 'server.ts'],
@@ -108,7 +109,7 @@ import t from './tinfra.config';
 
 const test = t.test(vitest);
 
-test('returns the item', { needs: ['api'] }, async ({ api }) => {
+test('returns the item', async ({ api }) => {
   const response = await api.client.list();
   expect(response.data).toEqual({ id: '1', name: 'Keyboard' });
 });
@@ -152,30 +153,89 @@ Add a property such as `stock: 3` to the response in `server.ts` and it exits wi
 
 ## Import an OpenAPI or protobuf file
 
-`importOpenApi` and `importDescriptorSet` turn a file into a portable contract. `roots` limits which files the import may read. `methods` optionally selects RPC methods.
+An existing document is a source too, so there is no script to write. For OpenAPI 3.1:
 
-```ts title="imports.ts"
-import { importDescriptorSet, importOpenApi } from 'tinfra';
+```ts
+source: { kind: 'openapi', files: ['api/openapi.yaml'] }
+```
 
-const httpContract = await importOpenApi('./api/openapi.json', { roots: ['./api'] });
-const rpcContract = await importDescriptorSet('./proto/service.pb', {
-  roots: ['./proto'],
-  methods: ['example.v1.Example.Get'],
+`tinfra generate` writes `.tinfra/<binding>/contract.ts`. [Build a client from OpenAPI](/docs/tinfra/guides/http-contracts#build-a-client-from-openapi) shows the whole run. Several `files` are merged into one contract, `roots` limits what `$ref` may read, and `ignore: ['security', 'headers', 'extensions']` sets aside what the importer otherwise rejects.
+
+For gRPC, the source is a compiled descriptor set, not a `.proto` file. In the project from [Call a gRPC method](/docs/tinfra/guides/rpc), with its `server.js`, add the CLI and a runner, then build the set:
+
+```sh title="Terminal"
+npm install -D @tinfra/cli vitest@5
+npx buf build proto --as-file-descriptor-set -o proto/service.binpb
+```
+
+```ts title="tinfra.config.ts"
+import { service, tinfra } from 'tinfra';
+
+export default tinfra.testing({ inferNeeds: true }).bind(
+  'api',
+  service({
+    command: ['node', 'server.js'],
+    env: { PORT: '{port}' },
+    ready: { type: 'tcp' },
+  }),
+  { source: { kind: 'descriptor', path: 'proto/service.binpb' } },
+);
+```
+
+```sh title="Terminal"
+npx tinfra generate api
+```
+
+This writes `.tinfra/api/client.ts` and the message types beside it. Add `createClient` as the binding's client:
+
+```ts title="tinfra.config.ts" {2,12}
+import { service, tinfra } from 'tinfra';
+import { createClient } from './.tinfra/api/client';
+
+export default tinfra.testing({ inferNeeds: true }).bind(
+  'api',
+  service({
+    command: ['node', 'server.js'],
+    env: { PORT: '{port}' },
+    ready: { type: 'tcp' },
+  }),
+  {
+    client: createClient({ security: { kind: 'insecure' } }),
+    source: { kind: 'descriptor', path: 'proto/service.binpb' },
+  },
+);
+```
+
+```ts title="grpc.test.ts"
+import { expect } from 'vitest';
+import { vitest } from 'tinfra/vitest';
+import t from './tinfra.config';
+
+t.test(vitest)('gets an item', async ({ api }) => {
+  const item = await api.client['example.v1.ExampleService'].get.call({ id: '123' });
+  expect(item.name).toBe('Ana');
 });
 ```
 
-`service.pb` is a compiled descriptor set, not a `.proto` file. Build it with the files it imports, for example `protoc --include_imports --descriptor_set_out=proto/service.pb`. If a reference does not resolve, check the descriptor contents and the roots.
+```sh title="Terminal"
+npx tinfra test grpc.test.ts
+```
 
-From code, these functions write the clients:
+Unary methods have `call`; streaming methods have `open`. `methods: ['example.v1.ExampleService.Get']` in the source limits generation to those methods. If a reference does not resolve, build the set with its imports included.
+
+### Generate from code
+
+Outside a project, these functions do the same work:
 
 | Function | Does |
 |---|---|
-| `generateClient(httpContract)` | Plans an HTTP client |
+| `importOpenApi(path, { roots })` | Reads OpenAPI into a portable contract |
+| `generateClient(httpContract)` | Plans standalone HTTP clients |
+| `writeGenerated`, `checkGenerated` | Write those clients into an existing directory, or return drift |
 | `generateOpenApi(httpContract, title)` | Produces an OpenAPI document |
-| `generateClients(rpcContract, descriptorBytes)` | Plans clients for unary and server-, client- and bidirectional-streaming methods, from the same descriptor bytes |
-| `writeArtifacts(plan, directory)` | Writes the plan |
-| `checkArtifacts(plan, directory)` | Returns drift without writing |
-| `planArtifacts` | Plans paths and validates ownership |
+| `importDescriptorSet(path, { roots, methods })` | Reads a descriptor set into an RPC contract |
+| `generateClients(rpcContract, descriptorBytes)` | Plans gRPC clients from the same descriptor bytes |
+| `planArtifacts`, `writeArtifacts`, `checkArtifacts` | Plan, write or check a plan against a directory |
 | `writeNewArtifacts` | Writes only into a destination that does not exist |
 
 `generateProjects`, `checkProjects`, `testProjects` and `cleanProjects` run the project workflows from code and return results instead of setting the exit code.

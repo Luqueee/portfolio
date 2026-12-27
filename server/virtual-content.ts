@@ -1,7 +1,7 @@
 import path from 'node:path'
 import type { Plugin } from 'vite'
 
-/** Serves `virtual:<name>` from the Markdown files under `content/<name>`, reloading when they change. */
+/** Serves `virtual:<name>` from the files under `content/<name>`, reloading when they change. */
 export function virtualContent(name: string, load: (directory: string) => Promise<string>): Plugin {
   const virtualModuleId = `virtual:${name}`
   const resolvedVirtualModuleId = `\0${virtualModuleId}`
@@ -26,7 +26,7 @@ export function virtualContent(name: string, load: (directory: string) => Promis
       server.watcher.add(contentDirectory)
       server.watcher.on('all', (event, file) => {
         if (event !== 'add' && event !== 'change' && event !== 'unlink') return
-        if (!file.startsWith(`${contentDirectory}${path.sep}`) || !file.endsWith('.md')) return
+        if (!file.startsWith(`${contentDirectory}${path.sep}`)) return
         const module = server.moduleGraph.getModuleById(resolvedVirtualModuleId)
         if (module) server.moduleGraph.invalidateModule(module)
         server.ws.send({ type: 'full-reload' })

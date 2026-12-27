@@ -35,43 +35,9 @@ npx tinfra create demo
 
 ## Read the three files
 
-The service is a greeter that listens on the port in `PORT`:
+`service/server.js` listens on `PORT`. In `tinfra.config.ts`, Tinfra replaces `{port}` with a free port and waits for a TCP connection. `greeting.test.ts` asks for `service` by name and calls `service.url`. Open each file in the walkthrough to follow the request.
 
-```js title="service/server.js"
-import { createServer } from 'node:http';
-
-createServer((_, response) => response.end('Hello, Tinfra!'))
-  .listen(Number(process.env.PORT ?? 3000), '127.0.0.1');
-```
-
-The project names it `service`. Tinfra replaces `{port}` with a free port and waits until that port accepts a TCP connection.
-
-```ts title="tinfra.config.ts"
-import { fileURLToPath } from 'node:url';
-import { tinfra, service } from 'tinfra';
-
-export default tinfra.bind('service', service({
-  command: ['node', 'server.js'],
-  cwd: fileURLToPath(new URL('./service', import.meta.url)),
-  env: { PORT: '{port}' },
-  ready: { type: 'tcp' },
-}));
-```
-
-The test asks for `service` by name and reads its `url`:
-
-```ts title="greeting.test.ts"
-import assert from 'node:assert/strict';
-import { nodeTest } from 'tinfra/node-test';
-import t from './tinfra.config.ts';
-
-const test = t.test(nodeTest);
-test('greets over HTTP', { needs: ['service'] }, async ({ service }) => {
-  const response = await fetch(service.url);
-  assert.equal(response.status, 200);
-  assert.equal(await response.text(), 'Hello, Tinfra!');
-});
-```
+[tinfra-demo:hello]
 
 ## Make the test fail
 
@@ -102,11 +68,10 @@ Put `'Hello, Tinfra!'` back and `npm test` reports `pass 1` again. Start the tes
 
 ## Test a service of your own
 
-In your repository, say the service is in `api/`, has a `start` script and reads `PORT`. From the repository root, install Tinfra. The second command turns the root package into an ES module, which `tinfra.config.ts` needs.
+Suppose the service is in `api/`, has a `start` script and reads `PORT`. From an ES module project, install Tinfra. If your root package uses CommonJS, use a separate ESM test package rather than changing how Node loads the application's `.js` files.
 
 ```sh title="Terminal"
-npm install --save-dev tinfra@0.6.1
-npm pkg set type=module
+npm install --save-dev tinfra
 ```
 
 `add` reads the files in `api/`, shows what it found and asks before it writes. It does not run your code. To skip the question, pass `--yes`:
@@ -123,6 +88,8 @@ npx tinfra add api --yes
 [success] Declared "api" in …/tinfra.config.ts. Try: tinfra test --only=api
 ```
 
+The published release needs [test inference](/docs/tinfra/guides/projects#how-tinfra-infers-what-a-test-uses) turned on. In the generated `tinfra.config.ts`, change `export default tinfra` to `export default tinfra.testing({ inferNeeds: true })` and leave the rest as it is.
+
 `add` writes no tests. Save this one next to `tinfra.config.ts`, with a path and status that your service answers:
 
 ```ts title="api.test.ts"
@@ -131,7 +98,7 @@ import { nodeTest } from 'tinfra/node-test';
 import t from './tinfra.config.ts';
 
 const test = t.test(nodeTest);
-test('api answers', { needs: ['api'] }, async ({ api }) => {
+test('api answers', async ({ api }) => {
   const response = await fetch(api.url);
   assert.equal(response.status, 200);
 });
@@ -151,11 +118,11 @@ npx tinfra test --runner=node:test api.test.ts
 ℹ fail 0
 ```
 
-> To use Vitest instead: install `@tinfra/cli@0.6.1` and `vitest@5` as development dependencies, import `vitest` from `tinfra/vitest` and drop `--runner`. Without `@tinfra/cli` in the project, 0.6.1 fails with [`Cannot find package 'vitest'`](/docs/tinfra/guides/troubleshooting#cannot-find-package-vitest).
+> To use Vitest instead: install `@tinfra/cli` and `vitest@5` as development dependencies, import `vitest` from `tinfra/vitest` and drop `--runner`. Without `@tinfra/cli` in the project, the run fails with [`Cannot find package 'vitest'`](/docs/tinfra/guides/troubleshooting#cannot-find-package-vitest).
 
 ## Optional: run the repository examples
 
-The [example projects](/docs/tinfra/examples/catalog) run from a source checkout, which also needs Git and Bun 1.5.0:
+The [example projects](/docs/tinfra/examples/catalog) run from a checkout, which also needs Git and Bun 1.5.0. A clone follows `main`, which can differ from the version published on npm:
 
 ```sh title="Terminal"
 git clone https://github.com/Luqueee/tinfra.git
@@ -175,3 +142,5 @@ The last command builds the checkout, then runs two tests against a users servic
 ```
 
 Next: [check the responses against a contract](/docs/tinfra/guides/http-contracts#declare-a-contract).
+
+Then read [how Tinfra works](/docs/tinfra/concepts) or pick a recipe such as [PostgreSQL isolation](/docs/tinfra/recipes/parallel-postgres-vitest).

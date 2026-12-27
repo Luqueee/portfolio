@@ -9,13 +9,13 @@ Use `@tinfra/kit` when a script or a coding assistant has to set up a project an
 
 ## Before you start
 
-You need Node.js 24 and Git. No Docker. In an empty directory, install the two packages and copy the sample script and service:
+You need Node.js 24 and Git. No Docker. In an empty directory, install the two packages and copy the sample script and service from the release tag:
 
 ```sh title="Terminal"
 npm init -y
 npm pkg set type=module
-npm install --save-dev tinfra@0.6.1 @tinfra/kit@0.6.1
-git clone --depth 1 https://github.com/Luqueee/tinfra.git checkout
+npm install --save-dev tinfra @tinfra/kit
+git clone --branch "v$(npm view tinfra version)" --depth 1 https://github.com/Luqueee/tinfra.git checkout
 cp checkout/examples/kit/setup.ts .
 cp -r checkout/examples/kit/sample sample
 ```
@@ -96,4 +96,4 @@ If the probe fails, compare the command, working directory, environment and heal
 
 For a supported fixed-port plan, `serviceFromStartPlan(start, projectRoot)` builds the service spec. `compareStartPlan(start, spec, projectRoot)` lists differences and fields it cannot verify. It does not evaluate existing configuration or prove that the service starts. Decide a package manager conflict, an ambiguous port or a working directory outside the project yourself before you probe.
 
-Signatures are in the [Kit API report](https://github.com/Luqueee/tinfra/blob/main/packages/kit/etc/index.api.md). For pages, see [web discovery](/docs/tinfra/guides/browser#static-routes-and-observed-pages).
+Signatures are in the [Kit API report](https://github.com/Luqueee/tinfra/blob/v{{tinfraVersion}}/packages/kit/etc/index.api.md). For pages, see [web discovery](/docs/tinfra/guides/browser#static-routes-and-observed-pages).

@@ -2,7 +2,7 @@
 title: Container options
 description: The options of container resources, their outputs and the choice of container engine.
 group: Reference
-order: 145
+order: 520
 ---
 
 `container(options)` from `tinfra` describes a container that Tinfra starts for the session and removes afterwards. For the steps, see [Manage resources](/docs/tinfra/guides/resources).

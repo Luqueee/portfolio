@@ -1,14 +1,20 @@
+[Run your first test](/docs/tinfra/first-test/) with Node.js 24 and npm registry access. No Docker required for this demo.
+
+```sh
+npx tinfra create demo
+```
+
+[Explore examples](/docs/tinfra/examples/catalog/) · [npm](https://www.npmjs.com/package/tinfra) · [AI-friendly docs](https://luqueee.dev/docs/tinfra/llms.txt)
+
+The demo starts a local HTTP server. The database, cache and Compose examples start containers and require Docker. Use `external` to connect to a service you already run instead.
+
+Demos: [hello](/docs/tinfra/first-test/#demo-hello), [a database per test](/docs/tinfra/recipes/parallel-postgres-vitest/#demo-isolated-postgres), [real infrastructure](/docs/tinfra/guides/storage/#demo-real-infrastructure), [lost reply and retry](/docs/tinfra/recipes/retry-after-lost-response/#demo-lost-retry) and [polyglot services](/docs/tinfra/recipes/polyglot-services/#demo-polyglot).
+
 ## The setup around the test
 
 The interesting part of an integration test is usually a few lines. The rest is everything around it: start a database, wait until it really accepts connections, run the migrations, start the service with the right URL, and clean it all up, also when the test fails.
 
 Tinfra is a TypeScript toolkit that turns that part into a declaration. You describe what your tests need, and it starts it, waits for it, connects it and releases it. The services themselves can be written in any language: one of the examples tests two Go services with PostgreSQL.
-
-You can see it work without Docker:
-
-```sh
-npx tinfra create demo
-```
 
 ## It adapts to your project, not the other way round
 
@@ -33,12 +39,15 @@ The rest of this article goes from the simple parts to the more complete ones.
 
 ## Declare what the test needs
 
-The project lives in `tinfra.config.ts`. This one has a database and a service that depends on it:
+`tinfra test` reads each test callback to see which names it destructures.
+
+The project lives in `tinfra.config.ts`. This example assumes you have a `server.js` that reads `DATABASE_URL` and `PORT`, exposes `/health` and serves a product catalog. For a complete project, [start with a working API](/docs/tinfra/recipes/existing-rest-api/).
 
 ```ts
 import { docker, postgres, ref, service, tinfra } from 'tinfra';
 
 export default tinfra
+  .testing({ inferNeeds: true })
   .use(docker())
   .bind('db', postgres({ image: 'postgres:17' }))
   .bind('api', ({ db }) =>
@@ -61,9 +70,9 @@ import t from './tinfra.config';
 
 const test = t.test(vitest);
 
-test('the API is healthy', { needs: ['api'] }, async ({ api }) => {
-  const response = await fetch(`${api.url}/health`);
-  expect(response.ok).toBe(true);
+test('unknown products return 404', async ({ api }) => {
+  const response = await fetch(`${api.url}/products/999`);
+  expect(response.status).toBe(404);
 });
 ```
 
@@ -126,10 +135,12 @@ With `keep: 'on-failure'`, the database of a failed test is kept, and Tinfra wai
 
 A hand-written client can keep compiling after the service it describes has changed. Tinfra goes the other way: it reads the service and writes the contract, meaning which routes exist, what they accept and what they answer.
 
-You say where the code is and which operations you want. This is a Go service that uses Gin:
+You say where the code is and which operations you want. For a Gin service in `orders/`, start with this `tinfra.config.ts`:
 
 ```ts
-export default tinfra.bind(
+import { service, tinfra } from 'tinfra';
+
+export default tinfra.testing({ inferNeeds: true }).bind(
   'orders',
   service({
     cwd: 'orders',
@@ -148,7 +159,7 @@ export default tinfra.bind(
 );
 ```
 
-`tinfra generate` finds that route without starting the service. Each kind of source gives different evidence:
+`npx tinfra generate orders` finds that route without starting the service. For a complete example, [generate a client from an Express route](/docs/tinfra/guides/generation/). Each kind of source gives different evidence:
 
 [tinfra-diagram:sources]
 
@@ -181,11 +192,11 @@ Reading code has limits, and Tinfra does not guess. When it cannot prove what a 
 OpenAPI can be the input. If a service already has its documents, they are the source and its language stops mattering:
 
 ```ts
-source: {
+const source = {
   kind: 'openapi',
   files: ['openapi/orders.yaml', 'openapi/users.yaml'],
   roots: ['./openapi'],
-}
+} as const;
 ```
 
 Several files become one contract, and two operations with the same `operationId` are an error that names both files. Only OpenAPI 3.1 is accepted. Parts that Tinfra cannot represent are rejected too, unless you list them in `ignore`, so nothing disappears without you knowing.
@@ -196,19 +207,18 @@ There is a difference between the two. A contract read from code follows the cod
 
 ## From the contract to a client
 
-Generation writes `.tinfra/orders/contract.ts`, with the types, the schemas and the list of operations. You import it and add it to the same binding:
+Generation writes `.tinfra/orders/contract.ts` with the types, schemas and operations. Add `import { contract } from './.tinfra/orders/contract.ts';` to the config. In the last argument to `bind`, put `contract,` next to `source` and `openapi`. Keep `source` so Tinfra can check for changes.
+
+The test now receives a client with one function per operation:
 
 ```ts
-import { contract } from './.tinfra/orders/contract.ts';
+import { expect } from 'vitest';
+import { vitest } from 'tinfra/vitest';
+import t from './tinfra.config';
 
-// in the options of 'orders', next to source
-{ source: { /* … */ }, contract }
-```
+const test = t.test(vitest);
 
-From then on, the test receives a client with one function per operation:
-
-```ts
-test('creates an order', { needs: ['orders'] }, async ({ orders }) => {
+test('creates an order', async ({ orders }) => {
   const created = await orders.client.createOrder({
     body: { sku: 'tea', quantity: 2 },
   });
@@ -226,7 +236,7 @@ HTTP is not the only kind of client:
 - **gRPC:** the source is a compiled Protobuf descriptor. Tinfra generates the message types and a client for unary and streaming methods.
 - **Databases:** `tinfra introspect db` starts the database, runs your migrations and reads the resulting tables. The client is small on purpose, to insert and look up rows in a test. It is not an ORM.
 - **Redis and MongoDB:** they have small clients of their own, with nothing to generate.
-- **Browser:** a site can be driven with Playwright or Puppeteer.
+- **Browser:** [generate a page model from the running site](/docs/tinfra/guides/browser/) and drive it with Playwright or Puppeteer.
 
 A contract can also be written by hand with a library such as Zod, or skipped. `api.url` and `fetch` are always enough.
 
@@ -236,7 +246,7 @@ The generated files are committed, so a change in the API appears in the diff of
 
 [tinfra-diagram:contracts]
 
-For example, rename `quantity` to `units` in the reply of the Go service and run the tests without generating:
+For example, rename the JSON field `quantity` to `units` in the Go request struct and run the tests without generating:
 
 ```text
 [error] Generated files are missing or out of date:
@@ -256,6 +266,10 @@ Most tests check that things work when the network does. A more uncomfortable qu
 `network()` stands between your application and the services it calls. You describe what a client does and what must be true at the end. Tinfra first checks that the scenario works, and then repeats it while breaking one call at a time:
 
 ```ts
+import { network } from 'tinfra';
+import { expect } from 'vitest';
+
+// Inside a test: startShop, buy and chargesOf belong to your application.
 await using net = await network({ services: { bank: 'http://localhost:4001' } });
 await startShop({ BANK_URL: net.url.bank });
 
@@ -266,7 +280,7 @@ await net.survives({
 });
 ```
 
-A shop that charges twice when a reply is lost fails here, not in production. It also fails if the application never used the network it was given, because then nothing was tested. This is the newest part of Tinfra and still a preview.
+A shop that charges twice when a reply is lost fails this test. It also fails if the application never used the network it was given, because then nothing was tested. This is the newest part of Tinfra and still a preview. [Test retries and lost responses](https://luqueee.dev/docs/tinfra/guides/network-failures/) has a runnable case.
 
 ## Even after `kill -9`
 
@@ -284,4 +298,4 @@ It does not write your tests. `tinfra add .` inspects an existing project withou
 
 Services can also run away from your machine, on a remote Docker host over SSH, or inside a microVM. One of those options is [Nestlet](/projects/nestlet), my own VM runtime, although that adapter is still pinned to one of its earlier versions.
 
-[Read the documentation](https://luqueee.dev/docs/tinfra/) · [Explore the examples](https://github.com/Luqueee/tinfra/tree/main/examples) · [Read the source](https://github.com/Luqueee/tinfra)
+[Read the documentation](https://luqueee.dev/docs/tinfra/) · [Explore the examples](https://luqueee.dev/docs/tinfra/examples/catalog/) · [Read the source](https://github.com/Luqueee/tinfra)

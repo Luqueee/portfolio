@@ -14,10 +14,10 @@ You need Node.js 24. No Docker. In an empty directory:
 ```sh title="Terminal"
 npm init -y
 npm pkg set type=module
-npm install --save-dev tinfra@0.6.1 @tinfra/cli@0.6.1 vitest@5 zod
+npm install --save-dev tinfra @tinfra/cli vitest@5 zod
 ```
 
-`@tinfra/cli` has to be in the project for [Vitest runs](/docs/tinfra/guides/troubleshooting#cannot-find-package-vitest) with 0.6.1.
+`@tinfra/cli` has to be in the project for [Vitest runs](/docs/tinfra/guides/troubleshooting#cannot-find-package-vitest).
 
 Save this users service. It prints `TINFRA_READY` with its address, which is how Tinfra learns the port:
 
@@ -96,7 +96,7 @@ const contract = http.define({
   },
 });
 
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   service({
     command: [process.execPath, fileURLToPath(new URL('./server.ts', import.meta.url))],
@@ -106,7 +106,7 @@ export default tinfra.bind(
 );
 ```
 
-Tests that list `api` in `needs` receive a typed `api.client`. `call` returns the body of a successful response. `result` returns a declared failure as data instead of throwing:
+Tests that destructure `api` receive a typed `api.client`. `call` returns the body of a successful response. `result` returns a declared failure as data instead of throwing:
 
 ```ts title="users.test.ts"
 import { expect } from 'vitest';
@@ -115,14 +115,14 @@ import t from './tinfra.config';
 
 const test = t.test(vitest);
 
-test('returns a user that exists', { needs: ['api'] }, async ({ api }) => {
+test('returns a user that exists', async ({ api }) => {
   expect(await api.client.call('getUser', { id: 'ada' })).toEqual({
     id: 'ada',
     name: 'Ada Lovelace',
   });
 });
 
-test('exposes a declared failure as data', { needs: ['api'] }, async ({ api }) => {
+test('exposes a declared failure as data', async ({ api }) => {
   const result = await api.client.result('getUser', { id: 'nobody' });
   expect(result.ok).toBe(false);
   expect(result.status).toBe(404);
@@ -147,7 +147,7 @@ A response that breaks the contract fails with `HttpValidationError: HTTP respon
 
 ## Build a client from OpenAPI
 
-For an OpenAPI 3.1 document in the supported subset, `importOpenApi` reads the file into a contract and `generateClient` plans the client files. The script below only lists them. It writes nothing and starts no service.
+If the service already has an OpenAPI 3.1 document in the supported subset, don't write the contract: name the document as the binding's `source`. Save this next to the server:
 
 ```yaml title="openapi.yaml"
 openapi: 3.1.0
@@ -185,25 +185,72 @@ paths:
                   message: { type: string }
 ```
 
-```ts title="generate.ts"
-import { generateClient, importOpenApi } from 'tinfra';
+In `tinfra.config.ts`, replace the hand-written schemas and `{ contract }` with the source:
 
-const contract = await importOpenApi('./openapi.yaml', { roots: [process.cwd()] });
-const { files } = await generateClient(contract);
+```ts title="tinfra.config.ts"
+import { fileURLToPath } from 'node:url';
+import { service, tinfra } from 'tinfra';
 
-for (const path of Object.keys(files)) console.log(path);
+export default tinfra.testing({ inferNeeds: true }).bind(
+  'api',
+  service({
+    command: [process.execPath, fileURLToPath(new URL('./server.ts', import.meta.url))],
+    ready: { type: 'http', path: '/health', timeoutMs: 5000 },
+  }),
+  { source: { kind: 'openapi', files: ['openapi.yaml'] } },
+);
 ```
 
-`roots` limits which files the import may read.
-
 ```sh title="Terminal"
-node generate.ts
+npx tinfra generate api
 ```
 
 ```text title="Output"
-runtime.ts
-schemas/e/2.ts
-operations/e/2/getUser.ts
+[success] Generated .tinfra/api/contract.ts
 ```
+
+Add the generated contract to the binding, keeping `source` so that `generate --check` can report drift:
+
+```ts title="tinfra.config.ts" {3,12}
+import { fileURLToPath } from 'node:url';
+import { service, tinfra } from 'tinfra';
+import { contract } from './.tinfra/api/contract';
+
+export default tinfra.testing({ inferNeeds: true }).bind(
+  'api',
+  service({
+    command: [process.execPath, fileURLToPath(new URL('./server.ts', import.meta.url))],
+    ready: { type: 'http', path: '/health', timeoutMs: 5000 },
+  }),
+  {
+    contract,
+    source: { kind: 'openapi', files: ['openapi.yaml'] },
+  },
+);
+```
+
+A generated client has one method per `operationId`. It resolves for every status the document declares, so check `status`; an undeclared status or an invalid body rejects.
+
+```ts title="generated.test.ts"
+import { expect } from 'vitest';
+import { vitest } from 'tinfra/vitest';
+import t from './tinfra.config';
+
+const test = t.test(vitest);
+
+test('the generated client reads a user', async ({ api }) => {
+  const ada = await api.client.getUser({ path: { id: 'ada' } });
+  expect(ada.data).toEqual({ id: 'ada', name: 'Ada Lovelace' });
+
+  const nobody = await api.client.getUser({ path: { id: 'nobody' } });
+  expect(nobody.status).toBe(404);
+});
+```
+
+```sh title="Terminal"
+npx tinfra test generated.test.ts
+```
+
+Expect one passing test. The `users.test.ts` file above calls `call` and `result`, which belong to the hand-written contract, not the generated client. In CI, `npx tinfra generate api --check` fails when `openapi.yaml` and the generated file differ. For several documents, unsupported fields or generation from code, see [Generate a contract](/docs/tinfra/guides/generation#import-an-openapi-or-protobuf-file).
 
 Next: [A PostgreSQL database per test](/docs/tinfra/examples/isolated-postgres).

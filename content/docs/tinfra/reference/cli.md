@@ -1,8 +1,8 @@
 ---
 title: CLI
-description: Every command and option of the tinfra 0.6.1 command line, with exit statuses.
+description: Every command and option of the tinfra command line, with exit statuses.
 group: Reference
-order: 140
+order: 500
 ---
 
 `tinfra` is the command of the `tinfra` package. It runs the matching version of `@tinfra/cli` through the package manager that launched it (`npm exec`, `pnpm dlx` or `bun x`), so the first run needs registry access. `@tinfra/cli` installed on its own is the same command named `tinfra-cli`.
@@ -63,7 +63,7 @@ tinfra add <path> [--yes] [--run=local|container]
 
 Without `--run`, a Dockerfile wins over a local start. `add` reads files and runs no project code. It creates `tinfra.config.ts` or extends it with one binding named after the folder; a taken name gets a suffix such as `api-2`. If the existing file cannot be extended, it prints the binding to add by hand. For required variables it cannot set, it can write names into `.env.example`, which Tinfra does not load. A library or an unrecognized project changes nothing.
 
-Without a terminal and without `--yes`, it fails with `tinfra add has a question to ask: run it in a terminal or pass --yes`. See [the walkthrough](/docs/tinfra/first-test#test-a-service-of-your-own).
+Without a terminal and without `--yes`, it fails with `tinfra add has a question to ask: run it in a terminal or pass --yes`. The config it writes does not turn on [test inference](/docs/tinfra/guides/projects#how-tinfra-infers-what-a-test-uses). See [the walkthrough](/docs/tinfra/first-test#test-a-service-of-your-own).
 
 ## test
 
@@ -182,7 +182,7 @@ Removes managed containers that interrupted runs left behind, and prints `Nothin
 
 ## Run from a checkout
 
-In a clone of the repository, build once and define the command for the current terminal:
+In a clone of the repository, which follows `main` and can differ from the published package, build once and define the command for the current terminal:
 
 ```sh title="Terminal"
 bun install --frozen-lockfile
@@ -191,4 +191,4 @@ checkout="$PWD"
 tinfra() { node "$checkout/packages/cli/dist/commands/bin.js" "$@"; }
 ```
 
-The signatures behind these commands are in the [API report](https://github.com/Luqueee/tinfra/blob/main/packages/tinfra/etc/index.api.md).
+The signatures behind these commands are in the [API report](https://github.com/Luqueee/tinfra/blob/v{{tinfraVersion}}/packages/tinfra/etc/index.api.md).

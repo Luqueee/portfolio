@@ -2,7 +2,7 @@
 title: Cache client
 description: The methods of the client that Tinfra gives a test for a Redis, Valkey or Dragonfly binding with store enabled.
 group: Reference
-order: 146
+order: 510
 ---
 
 A binding declared with `store: true` has a `client` of type `KeyValueClient`. For setup, see [Test a Redis-compatible cache](/docs/tinfra/guides/cache).

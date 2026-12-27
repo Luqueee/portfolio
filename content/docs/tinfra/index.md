@@ -1,11 +1,14 @@
 ---
-title: Introduction
-description: Tinfra is a TypeScript toolkit for integration tests that run in your own test runner.
+title: What is Tinfra?
+description: Test real services, isolated databases and HTTP failures from TypeScript with Vitest, node:test or bun:test.
 group: Get started
 order: 10
+seoTitle: 'Tinfra documentation: integration testing in TypeScript'
 ---
 
-You name what a test needs, and Tinfra starts it, waits until it is ready and stops it after the run. The assertions stay in Vitest, `node:test` or `bun:test`, and the program under test can be written in any language. There is no hosted account.
+Tinfra is an open-source toolkit for integration testing. Name the resources a test needs and Tinfra starts them, waits for readiness and stops them after the run. The program under test can be written in any language. No hosted account is required.
+
+[Explore runnable examples](/docs/tinfra/examples/catalog) or [follow a checkout retry](/docs/tinfra/recipes/retry-after-lost-response#demo-lost-retry) without installing anything.
 
 ## Run your first test
 
@@ -29,38 +32,13 @@ It creates `tinfra-demo`, installs it and runs one test:
 [success] Demo ready in tinfra-demo. Run cd tinfra-demo && npm test to try it again.
 ```
 
+Check [requirements and compatibility](/docs/tinfra/requirements) before adding it to a project. Source and releases are on [GitHub](https://github.com/Luqueee/tinfra) and [npm](https://www.npmjs.com/package/tinfra). Coding agents can start at [Use Tinfra from a coding agent](/docs/tinfra/ai-agents) or the [Markdown index](https://luqueee.dev/docs/tinfra/llms.txt).
+
 [Run your first test](/docs/tinfra/first-test) reads the three files it wrote and breaks the test on purpose.
 
 ## What a project and a test look like
 
-A project gives each resource a name. Here `service` is a process that Tinfra starts from a command, on a free port:
-
-```ts title="tinfra.config.ts"
-import { fileURLToPath } from 'node:url';
-import { tinfra, service } from 'tinfra';
-
-export default tinfra.bind('service', service({
-  command: ['node', 'server.js'],
-  cwd: fileURLToPath(new URL('./service', import.meta.url)),
-  env: { PORT: '{port}' },
-  ready: { type: 'tcp' },
-}));
-```
-
-A test lists the names it wants in `needs`:
-
-```ts title="greeting.test.ts"
-import assert from 'node:assert/strict';
-import { nodeTest } from 'tinfra/node-test';
-import t from './tinfra.config.ts';
-
-const test = t.test(nodeTest);
-test('greets over HTTP', { needs: ['service'] }, async ({ service }) => {
-  const response = await fetch(service.url);
-  assert.equal(response.status, 200);
-  assert.equal(await response.text(), 'Hello, Tinfra!');
-});
-```
+In the [demo source](/docs/tinfra/first-test#demo-hello), `tinfra.config.ts` names a process `service`. The test asks for `service` and gets its URL as `service.url`. Tinfra chooses a free port, so another run can use the same test.
 
 If you start the server yourself, you don't need a project: [point a client at its URL](/docs/tinfra/guides/http-contracts#send-a-raw-request). Tinfra does not stop a process it did not start.
 
@@ -78,4 +56,10 @@ If you start the server yourself, you don't need a project: [point a client at i
 | Call a gRPC service | [Call a gRPC method](/docs/tinfra/guides/rpc) |
 | Generate a client from your service or an OpenAPI document | [Generate a contract](/docs/tinfra/guides/generation) |
 | Look up a command or flag | [CLI](/docs/tinfra/reference/cli) |
+| Isolate PostgreSQL in parallel Vitest runs | [Isolate PostgreSQL databases](/docs/tinfra/recipes/parallel-postgres-vitest) |
+| Test a retry after a lost response | [Test retries and lost responses](/docs/tinfra/guides/network-failures) |
+| Test a Go or mixed-language backend | [Test a Go backend](/docs/tinfra/recipes/go-backend), [polyglot services](/docs/tinfra/recipes/polyglot-services) |
+| Run a Compose file | [Run Docker Compose services](/docs/tinfra/guides/compose) |
+| Run in CI | [GitHub Actions](/docs/tinfra/guides/ci) |
+| Compare with other tools | [Testcontainers](/docs/tinfra/compare/testcontainers), [Compose](/docs/tinfra/compare/docker-compose), [Supertest](/docs/tinfra/compare/supertest) |
 | Browse runnable projects | [Example projects](/docs/tinfra/examples/catalog) |

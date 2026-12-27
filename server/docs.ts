@@ -3,9 +3,10 @@ import path from 'node:path'
 import matter from 'gray-matter'
 import { docsLibraries, type DocsLibrary } from '../src/data/docs'
 import type { DocsPage } from '../src/types/docs-page'
+import { withRelease } from '../src/lib/release'
 import { virtualContent } from './virtual-content'
 
-const allowedFields = new Set(['title', 'description', 'group', 'order'])
+const allowedFields = new Set(['title', 'seoTitle', 'description', 'group', 'order'])
 const validSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 function fail(file: string, message: string): never {
@@ -32,7 +33,7 @@ function parsePage(file: string, source: string): DocsPage {
     if (!allowedFields.has(key)) fail(file, `unknown frontmatter field "${key}"`)
   }
 
-  const requiredString = (key: 'title' | 'description' | 'group'): string => {
+  const requiredString = (key: 'title' | 'seoTitle' | 'description' | 'group'): string => {
     const value = frontmatter[key]
     if (typeof value !== 'string' || value.trim() === '') fail(file, `"${key}" must be a non-empty string`)
     return value.trim()
@@ -47,6 +48,7 @@ function parsePage(file: string, source: string): DocsPage {
     library: library as DocsLibrary,
     path: slug === 'index' ? `/docs/${library as DocsLibrary}` : `/docs/${library as DocsLibrary}/${slug}`,
     title: requiredString('title'),
+    seoTitle: frontmatter.seoTitle === undefined ? undefined : requiredString('seoTitle'),
     description: requiredString('description'),
     group: requiredString('group'),
     order,
@@ -71,7 +73,7 @@ async function readPages(contentDirectory: string): Promise<DocsPage[]> {
 
   const files = entries.map((entry) => entry.split(path.sep).join('/')).filter((entry) => entry.endsWith('.md')).sort()
   const pages = await Promise.all(files.map(async (file) => (
-    { file, page: parsePage(file, await readFile(path.join(contentDirectory, file), 'utf8')) }
+    { file, page: parsePage(file, withRelease(await readFile(path.join(contentDirectory, file), 'utf8'))) }
   )))
 
   const paths = new Set(['/docs', ...pages.map(({ page }) => page.path)])

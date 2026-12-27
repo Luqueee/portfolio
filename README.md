@@ -83,12 +83,14 @@ Language selection explains the adapter and its confidence boundary. The query s
 
 ## SEO and deployment
 
+See [Tinfra discovery operations](docs/discovery.md) for release checks, demo refreshes, old-domain redirects, indexing, event privacy and the repeatable assistant evaluation.
+
 - Canonical origin: `https://luqueee.dev`. Change `src/lib/seo.ts` and `public/robots.txt` if the domain changes; the build generates `dist/sitemap.xml` from the routes, with `lastmod` only for dated blog posts.
 - `src/lib/seo.ts` owns per-page titles, descriptions, Open Graph/Twitter metadata, and JSON-LD; `src/app/seo.ts` supplies the blog and docs catalogs to browser navigation and prerendering. Vite injects home metadata during development/build, then `scripts/prerender.ts` writes each page.
-- The build also writes, from the same content: `llms.txt`, `llms-full.txt`, `docs/<library>/llms-full.txt`, `rss.xml`, `404.html` and an `index.md` next to every docs page, post, project and experience page (`src/app/publications.ts`). `vercel.json` serves the Markdown and full-text files with `X-Robots-Tag: noindex` so they do not compete with the HTML pages, and caches `/assets/` for a year.
+- The build also writes, from the same content: `llms.txt`, `llms-full.txt`, `docs/<library>/llms.txt`, `docs/<library>/llms-full.txt`, `rss.xml`, `404.html` and an `index.md` next to every docs page, post, project and experience page (`src/app/publications.ts`). `vercel.json` serves the Markdown and full-text files with `X-Robots-Tag: noindex` so they do not compete with the HTML pages, and caches `/assets/` for a year.
 - Internal links use the canonical trailing-slash form; import `Link` and `NavLink` from `src/components/shared/link.tsx`.
 - Run `bun run build` and then `bun test`: `tests/built-site.test.ts` checks titles, canonicals, JSON-LD, links, the sitemap, `llms.txt` and the feed in `dist/`.
-- `public/og.png` is the 1200×630 social preview rendered from `public/og.svg`. `public/robots.txt` points to `public/sitemap.xml`.
+- `public/og.png` is the 1200×630 social preview rendered from `public/og.svg`. `public/robots.txt` points to the generated sitemap at `/sitemap.xml`.
 - Deploy the **contents of `dist/`**, serving each listed route from its matching `index.html` (including the project article directories). Preserve `robots.txt`, `sitemap.xml`, `404.html`, `og.png`, `favicon.png`, and `apple-touch-icon.png` at the origin root. The site icons are resized and cropped from the supplied `logo-portfolio.png`. Unknown paths should return HTTP 404 rather than a 200 response with home-page metadata.
 - After deployment, verify the public responses for every sitemap URL and submit the sitemap to your search engine webmaster tools; local builds do not establish that production is deployed or indexed.
 - Vercel Web Analytics is mounted once in `src/app/site-layout.tsx` using `@vercel/analytics/react`, covering all client routes. Enable **Web Analytics** in the Vercel project dashboard and redeploy to activate the hosted `/_vercel/insights/*` endpoints. Local preview verifies script injection, not production data collection.

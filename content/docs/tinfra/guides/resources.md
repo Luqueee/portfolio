@@ -5,7 +5,7 @@ group: Guides
 order: 70
 ---
 
-Bind what a test needs, then list the names in `needs`. Tinfra starts dependencies first and releases what it started. Declaring a project starts nothing. For databases and caches, start with [Test a PostgreSQL or MySQL database](/docs/tinfra/guides/storage), [Test a MongoDB database](/docs/tinfra/guides/mongodb) or [Test a Redis-compatible cache](/docs/tinfra/guides/cache).
+Bind what a test needs, then destructure the names in the test callback. Tinfra starts dependencies first and releases what it started. Declaring a project starts nothing. For databases and caches, start with [Test a PostgreSQL or MySQL database](/docs/tinfra/guides/storage), [Test a MongoDB database](/docs/tinfra/guides/mongodb) or [Test a Redis-compatible cache](/docs/tinfra/guides/cache).
 
 ## Before you start
 
@@ -13,7 +13,7 @@ Bind what a test needs, then list the names in `needs`. Tinfra starts dependenci
 - A project with `"type": "module"` in `package.json`.
 
 ```sh title="Terminal"
-npm install -D tinfra@0.6.1 @tinfra/cli@0.6.1 vitest@5
+npm install -D tinfra @tinfra/cli vitest@5
 ```
 
 ## Start a service next to a database
@@ -24,6 +24,7 @@ Register `docker()` before you bind a container. `ref` passes the database URL t
 import { tinfra, ref, service, docker, postgres } from 'tinfra';
 
 export default tinfra
+  .testing({ inferNeeds: true })
   .use(docker())
   .bind('db', postgres({ image: 'postgres:17' }))
   .bind('api', ({ db }) =>
@@ -35,12 +36,15 @@ export default tinfra
   );
 ```
 
-The service has to listen on `PORT` and answer `/health` with a 2xx status:
+The service has to listen on `PORT` and answer `/health` with a 2xx status. It also reports which database it was pointed at, by name, without the credentials in the URL:
 
 ```js title="server.js"
 import { createServer } from 'node:http';
 
 createServer((request, response) => {
+  if (request.url === '/database') {
+    return response.end(new URL(process.env.DATABASE_URL).pathname);
+  }
   response.writeHead(request.url === '/health' ? 200 : 404).end();
 }).listen(Number(process.env.PORT), '127.0.0.1');
 ```
@@ -51,8 +55,9 @@ import { vitest } from 'tinfra/vitest';
 import t from './tinfra.config';
 
 const test = t.test(vitest);
-test('API is ready', { needs: ['api'] }, async ({ api }) => {
-  expect((await fetch(`${api.url}/health`)).ok).toBe(true);
+test('API gets the database of this run', async ({ api, db }) => {
+  const response = await fetch(`${api.url}/database`);
+  expect(await response.text()).toBe(new URL(db.url).pathname);
 });
 ```
 
@@ -84,25 +89,25 @@ This run had `path: '/nope'` and `timeoutMs: 3000`. Check the command, the healt
 
 ## Run any image
 
-For an image without a built-in resource, use `container`. `expose` builds outputs from the published address.
+For an image without a built-in resource, use `container`. PostgreSQL, MySQL, MongoDB, Redis, Valkey and Dragonfly have their own, with typed clients. `expose` builds outputs from the published address.
 
 ```ts title="tinfra.config.ts"
 import { container, tinfra, docker } from 'tinfra';
 
-export default tinfra.use(docker()).bind(
-  'cache',
+export default tinfra.testing({ inferNeeds: true }).use(docker()).bind(
+  'web',
   container({
-    image: 'redis:7',
-    port: 6379,
-    ready: { type: 'exec', command: ['redis-cli', 'ping'] },
-    expose: { url: ({ host, port }) => `redis://${host}:${port}` },
+    image: 'nginx:alpine',
+    port: 80,
+    ready: { type: 'http', path: '/' },
+    expose: { url: ({ host, port }) => `http://${host}:${port}` },
   }),
 );
 ```
 
-A test that lists `cache` in `needs` reads `cache.url`, `cache.host`, `cache.port` and `cache.address`. The host port is random, so sessions can run side by side. A program that runs once and exits is a `job()`, not a container.
+A test that destructures `web` reads `web.url`, `web.host`, `web.port` and `web.address`. The host port is random, so sessions can run side by side. A program that runs once and exits is a `job()`, not a container.
 
-[Container options](/docs/tinfra/reference/container-options) covers Dockerfile builds, host networking, mounts, capabilities and the Docker connection. The [containers example](https://github.com/Luqueee/tinfra/tree/main/examples/containers) shares one Postgres between a service and its tests.
+[Container options](/docs/tinfra/reference/container-options) covers Dockerfile builds, host networking, mounts, capabilities and the Docker connection. The [containers example](https://github.com/Luqueee/tinfra/tree/v{{tinfraVersion}}/examples/containers) shares one Postgres between a service and its tests.
 
 ## Borrow what already runs
 
@@ -114,8 +119,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { external, tinfra } from 'tinfra';
 
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error('Set DATABASE_URL to the database the tests use');
+
 export default tinfra
-  .bind('db', external({ url: process.env.DATABASE_URL ?? '' }))
+  .testing({ inferNeeds: true })
+  .bind('db', external({ url }))
   .value('scratch', () => mkdtemp(join(tmpdir(), 'tinfra-')), {
     scope: 'test',
     dispose: (dir) => rm(dir, { recursive: true, force: true }),
@@ -123,7 +132,7 @@ export default tinfra
   .value('settings', () => ({ mode: 'test' }), { scope: 'session' });
 ```
 
-A `test` value is created for each test. A `session` value is built once per worker and shared. A value declares what it depends on with `needs`. Don't log URLs that carry credentials, and use a disposable environment for tests that write to a borrowed system. The [object example](https://github.com/Luqueee/tinfra/tree/main/examples/object) combines `external`, a service and values.
+A `test` value is created for each test. A `session` value is built once per worker and shared. A value declares what it depends on with `needs`. Don't log URLs that carry credentials, and use a disposable environment for tests that write to a borrowed system. The [object example](https://github.com/Luqueee/tinfra/tree/v{{tinfraVersion}}/examples/object) combines `external`, a service and values.
 
 ## Use a Compose file
 
@@ -149,7 +158,7 @@ services:
 ```ts title="tinfra.config.ts"
 import { compose, tinfra } from 'tinfra';
 
-export default tinfra.use(compose('./compose.yaml', { name: 'stack' }));
+export default tinfra.testing({ inferNeeds: true }).use(compose('./compose.yaml', { name: 'stack' }));
 ```
 
 Generate the service types, then check them without writing:
@@ -159,7 +168,7 @@ npx tinfra compose stack compose.yaml
 npx tinfra compose stack compose.yaml --check
 ```
 
-Tinfra writes `.tinfra/stack/infra.ts`; `tinfra generate` writes it too. A test then asks for `cache` and reads `cache.host` and `cache.port`. A published port also appears as `port<container>`. The run uses `docker compose up --wait` with its own project name and random host ports, then `down -v`. Add a health check when a started container is not yet a ready program. The [Compose example](https://github.com/Luqueee/tinfra/tree/main/examples/compose) has the test.
+Tinfra writes `.tinfra/stack/infra.ts`; `tinfra generate` writes it too. A test then asks for `cache` and reads `cache.host` and `cache.port`. A published port also appears as `port<container>`. The run uses `docker compose up --wait` with its own project name and random host ports, then `down -v`. Add a health check when a started container is not yet a ready program. [Run Docker Compose services from tests](/docs/tinfra/guides/compose) has a complete test and the supported keys.
 
 ## Share or isolate state
 

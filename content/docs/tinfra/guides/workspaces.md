@@ -14,14 +14,16 @@ order: 100
 | [`microsandbox`](#local-microvms) | A microVM on this machine | Hardware virtualization |
 
 ```sh title="Terminal"
-npm install -D tinfra@0.6.1 @tinfra/cli@0.6.1 @tinfra/workspaces@0.6.1 vitest@5
+npm install -D tinfra @tinfra/cli @tinfra/workspaces vitest@5
 ```
 
 Loading the project starts nothing. A session opens one runtime connection, shares it between its workspaces and closes it at the end. Tinfra waits for an HTTP 2xx response before it publishes the `url`.
 
+These are configuration examples, not public images. Replace the image, SSH host and paths with your own. The test expects the [example workload](https://github.com/Luqueee/tinfra/tree/v{{tinfraVersion}}/examples/oci-workspace-http), which returns the JSON string `"hello from Tinfra"` at `/health`.
+
 ## Nestlet
 
-Install the optional peer `nestlet@0.3.0`. Each workspace runs as a Nestlet machine with NAT and a forwarded guest TCP port, so the host must serve machines (`system` configuration with `nat` enabled) and offer the `tcp_forward` capability; otherwise starting a workspace fails with `NestletCapabilityError`. The host file or options take `executable`, `assets`, `backend`, `images` and `system`. Prepare a compatible Nestlet host, kernel, initramfs, boot image, blank disk, writable cache directory and OCI image layout. The [complete Nestlet example](https://github.com/Luqueee/tinfra/tree/main/examples/oci-workspace-http) describes the matching fixture build and KVM prerequisites. KVM mode requires Linux x86-64, usable `/dev/kvm`, QEMU, `qemu-img` and `mkfs.ext4`.
+Install the optional peer `nestlet@0.3.0`. Each workspace runs as a Nestlet machine with NAT and a forwarded guest TCP port, so the host must serve machines (`system` configuration with `nat` enabled) and offer the `tcp_forward` capability; otherwise starting a workspace fails with `NestletCapabilityError`. The host file or options take `executable`, `assets`, `backend`, `images` and `system`. Prepare a compatible Nestlet host, kernel, initramfs, boot image, blank disk, writable cache directory and OCI image layout. The [complete Nestlet example](https://github.com/Luqueee/tinfra/tree/v{{tinfraVersion}}/examples/oci-workspace-http) describes the matching fixture build and KVM prerequisites. KVM mode requires Linux x86-64, usable `/dev/kvm`, QEMU, `qemu-img` and `mkfs.ext4`.
 
 Create a trusted JSON input with absolute paths:
 
@@ -50,10 +52,13 @@ import { tinfra } from 'tinfra';
 import { nestlet, workspaces } from '@tinfra/workspaces';
 
 const sandbox = workspaces(nestlet('/fixtures/input.json'));
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   sandbox(
-    { imageId: 'http', argv: ['/workload', 'serve-http'], guestTcpPort: 8080 },
+    {
+      imageId: 'http', argv: ['/workload', 'serve-http'], guestTcpPort: 8080,
+      env: { EXTRA: JSON.stringify('hello from Tinfra') },
+    },
     { readyPath: '/health', timeoutMs: 30_000 },
   ),
 );
@@ -70,10 +75,10 @@ import { tinfra } from 'tinfra';
 import { sshDocker, workspaces } from '@tinfra/workspaces';
 
 const remote = workspaces(sshDocker('tinfra@lab'));
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   remote(
-    { image: 'ghcr.io/acme/api:1', port: 8080, env: { MODE: 'test' } },
+    { image: 'ghcr.io/acme/api:1', port: 8080, env: { EXTRA: JSON.stringify('hello from Tinfra') } },
     { readyPath: '/health' },
   ),
 );
@@ -90,9 +95,12 @@ import { tinfra } from 'tinfra';
 import { microsandbox, workspaces } from '@tinfra/workspaces';
 
 const local = workspaces(microsandbox());
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
-  local({ image: 'ghcr.io/acme/api:1', port: 8080 }, { readyPath: '/health' }),
+  local(
+    { image: 'ghcr.io/acme/api:1', port: 8080, env: { EXTRA: JSON.stringify('hello from Tinfra') } },
+    { readyPath: '/health' },
+  ),
 );
 ```
 
@@ -108,8 +116,9 @@ import { vitest } from 'tinfra/vitest';
 import t from './tinfra.config';
 
 const test = t.test(vitest);
-test('workspace is healthy', { needs: ['api'] }, async ({ api }) => {
-  expect((await fetch(`${api.url}/health`)).ok).toBe(true);
+test('returns the configured greeting', async ({ api }) => {
+  const response = await fetch(`${api.url}/health`);
+  expect(await response.json()).toBe('hello from Tinfra');
 });
 ```
 
@@ -117,7 +126,31 @@ test('workspace is healthy', { needs: ['api'] }, async ({ api }) => {
 npx tinfra test
 ```
 
-The run passes once the service answers `/health` with a 2xx status. If it times out before receiving a URL, check the host prerequisites, image and command, guest/container port, and whether the health path returns 2xx; use `tinfra --verbose test` for startup and cleanup errors.
+If the run times out before receiving a URL, check the host prerequisites, image and command, guest port and health path. Use `tinfra --verbose test` for startup and cleanup errors.
+
+Readiness already proves that `/health` answers. To test what the service returns, give the binding a contract and call the typed client. This version of the [SSH and Docker](#ssh-and-docker) project needs `zod` (`npm install -D zod`); the other runtimes take the same option:
+
+```ts title="tinfra.config.ts"
+import { http, tinfra } from 'tinfra';
+import { sshDocker, workspaces } from '@tinfra/workspaces';
+import { z } from 'zod';
+
+const remote = workspaces(sshDocker('tinfra@lab'));
+const contract = http.define({
+  health: { method: 'GET', path: '/health', response: z.string() },
+});
+
+export default tinfra.testing({ inferNeeds: true }).bind(
+  'api',
+  remote(
+    { image: 'ghcr.io/acme/api:1', port: 8080, env: { EXTRA: JSON.stringify('hello from Tinfra') } },
+    { readyPath: '/health' },
+  ),
+  { contract },
+);
+```
+
+In the test, `await api.client.call('health')` returns the response body, typed and validated. See [HTTP contracts](/docs/tinfra/guides/http-contracts).
 
 For Nestlet, use a short local `TMPDIR` if Unix socket paths exceed platform limits. If release cannot be confirmed, the client reports the workspace ID and control socket and retains the private host; inspect the workspaces before removing its directory or stopping the host. For SSH, verify noninteractive SSH and remote Docker access. After a crash, inspect remote leftovers with `docker ps -a --filter label=tinfra.workspace=ssh-docker` before removing any container.
 
