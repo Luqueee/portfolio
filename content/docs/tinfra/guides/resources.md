@@ -1,18 +1,26 @@
 ---
 title: Manage resources
-description: Bind local services, Docker containers and Compose stacks to tests, with explicit ownership, readiness and cleanup.
+description: Start local services, containers and Compose stacks for tests, or borrow ones that already run.
 group: Guides
-order: 7
+order: 70
 ---
 
-Bind the infrastructure your test needs, then request its names in the test. Tinfra starts dependencies in order and releases owned resources after use; declaring a project does not start infrastructure. Choose a managed resource when Tinfra should own its lifecycle, or borrow an existing endpoint when it should not. For database and cache isolation, see [Test databases and caches](/docs/tinfra/guides/storage).
+Bind what a test needs, then list the names in `needs`. Tinfra starts dependencies first and releases what it started. Declaring a project starts nothing. For databases and caches, start with [Test a PostgreSQL or MySQL database](/docs/tinfra/guides/storage), [Test a MongoDB database](/docs/tinfra/guides/mongodb) or [Test a Redis-compatible cache](/docs/tinfra/guides/cache).
 
-## Containers and services
+## Before you start
 
-Install Docker and make sure its daemon is available. Register `docker()` before binding a container resource:
+- Docker running, for `container`, `postgres` and Compose. `external`, `value` and `service` don't need it.
+- A project with `"type": "module"` in `package.json`.
+
+```sh title="Terminal"
+npm install -D tinfra@0.6.1 @tinfra/cli@0.6.1 vitest@5
+```
+
+## Start a service next to a database
+
+Register `docker()` before you bind a container. `ref` passes the database URL to the service and makes the service wait for the database.
 
 ```ts title="tinfra.config.ts"
-// tinfra.config.ts
 import { tinfra, ref, service, docker, postgres } from 'tinfra';
 
 export default tinfra
@@ -22,14 +30,22 @@ export default tinfra
     service({
       command: ['node', 'server.js'],
       env: { DATABASE_URL: ref(db, 'url'), PORT: '{port}' },
-      ready: { type: 'http', path: '/health', timeoutMs: 30_000 },
+      ready: { type: 'http', path: '/health' },
     }),
   );
 ```
 
-Provide `server.js` and make sure it listens on `PORT` and returns a 2xx response from `/health`. `ref` establishes the dependency and resolves the output at startup; it is not the literal URL. A service can instead announce `TINFRA_READY http://127.0.0.1:<port>` on stdout, or use a fixed `port`. For a worker without a listening port use `ready: { type: 'started' }`, which has no `url` output. Commands are argument arrays, not shell commands. `cwd` and `env` configure the process; Tinfra stops its process group during cleanup.
+The service has to listen on `PORT` and answer `/health` with a 2xx status:
 
-```ts
+```js title="server.js"
+import { createServer } from 'node:http';
+
+createServer((request, response) => {
+  response.writeHead(request.url === '/health' ? 200 : 404).end();
+}).listen(Number(process.env.PORT), '127.0.0.1');
+```
+
+```ts title="api.test.ts"
 import { expect } from 'vitest';
 import { vitest } from 'tinfra/vitest';
 import t from './tinfra.config';
@@ -40,11 +56,37 @@ test('API is ready', { needs: ['api'] }, async ({ api }) => {
 });
 ```
 
-Run `tinfra test` with Vitest configured for the project. The test fetches the service's health endpoint after readiness; a failed assertion means the endpoint did not return a successful HTTP response.
+```sh title="Terminal"
+npx tinfra test
+```
 
-For an image without a built-in resource, use `container`:
+```text title="Output"
+[start] Starting resources
+[success] Ready: db, api
+…
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+```
 
-```ts
+`command` is an argument array, not a shell command. `cwd` and `env` configure the process. Tinfra stops its process group at the end.
+
+Instead of `{port}`, a service can print `TINFRA_READY http://127.0.0.1:<port>` or declare a fixed `port`. A worker that listens on nothing takes `ready: { type: 'started' }` and has no `url` output.
+
+A service has 30 seconds to become ready. When the check fails, the run names the resource and the last response:
+
+```text title="Output"
+[start] Starting resources
+[error] Resource api failed during ready
+  caused by: "api" was not ready within 3000 ms (last: http /nope returned 404)
+```
+
+This run had `path: '/nope'` and `timeoutMs: 3000`. Check the command, the health path and, for containers, the image and Docker access. Raise `ready.timeoutMs` only when the program needs longer.
+
+## Run any image
+
+For an image without a built-in resource, use `container`. `expose` builds outputs from the published address.
+
+```ts title="tinfra.config.ts"
 import { container, tinfra, docker } from 'tinfra';
 
 export default tinfra.use(docker()).bind(
@@ -58,33 +100,15 @@ export default tinfra.use(docker()).bind(
 );
 ```
 
-Alternatively specify `build: { context: '.', dockerfile: 'Dockerfile', target: 'runtime', args: {} }` instead of `image`. Outputs include `host`, `port`, `address`, and any `expose` outputs. Published ports are random by default; a fixed `hostPort` can collide between sessions. Common built-in resource overrides include `image`, `pull`, `port`, `hostPort`, `env`, `command`, and `ready.timeoutMs`.
+A test that lists `cache` in `needs` reads `cache.url`, `cache.host`, `cache.port` and `cache.address`. The host port is random, so sessions can run side by side. A program that runs once and exits is a `job()`, not a container.
 
-A container that must reach the host or listen on a fixed host port takes `network: 'host'`. Nothing is published then: `port` is the port the container listens on at `127.0.0.1`, so `host`, `port`, `address`, `expose` and the readiness probes keep working, and `hostPort` is rejected. It needs a Linux Docker engine (on Docker Desktop the host is a virtual machine), and concurrent sessions collide on any fixed port the container listens on.
+[Container options](/docs/tinfra/reference/container-options) covers Dockerfile builds, host networking, mounts, capabilities and the Docker connection. The [containers example](https://github.com/Luqueee/tinfra/tree/main/examples/containers) shares one Postgres between a service and its tests.
 
-```ts
-container({
-  image: 'nginx:stable-alpine',
-  network: 'host',
-  port: 80,
-  env: { PROXY_PORT: '18081' },
-  binds: { './proxy.conf': '/etc/nginx/templates/default.conf.template:ro' },
-  capDrop: ['ALL'],
-  capAdd: ['NET_BIND_SERVICE'],
-  volumes: ['/var/cache/nginx'],
-  stopTimeout: 30,
-});
-```
+## Borrow what already runs
 
-`binds` maps host files or directories to absolute container paths, with `:ro` for read-only; a relative host path is resolved against the working directory and a host path that does not exist fails before the container is created. `volumes` gives container paths an anonymous volume that is deleted with the container. `capAdd` and `capDrop` take capability names without `CAP_` (`SYS_ADMIN`, `ALL`); `stopTimeout` is the seconds between SIGTERM and kill. A container that runs once and exits is not a resource with outputs; keep it as a `job()`.
+`external` passes its values to the test. Tinfra does not start, check, reset or stop that system. `value` builds something in the test process and disposes of it.
 
-`docker()` uses the Docker CLI by default. `docker({ via: 'api', connection: { socketPath: '/var/run/docker.sock' } })` uses the Engine API; without a connection it honors `DOCKER_HOST` or the default socket. `testcontainers()` is another container engine, loaded when first used and requiring the Testcontainers package. Docker's default reaper removes its containers if the process dies; `docker({ reaper: false })` disables crash cleanup when the socket cannot be mounted. Clean exits still release containers. See the [container example](https://github.com/Luqueee/tinfra/tree/main/examples/containers).
-
-## Existing infrastructure and values
-
-`external({ url: '...' })` borrows outputs: Tinfra does not start, check, reset, or stop that infrastructure. Do not log URLs containing credentials. Use a disposable environment for tests that mutate shared infrastructure.
-
-```ts
+```ts title="tinfra.config.ts"
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -99,22 +123,51 @@ export default tinfra
   .value('settings', () => ({ mode: 'test' }), { scope: 'session' });
 ```
 
-A test-scoped value is created and disposed per test; a session-scoped value is shared within the worker session. Values can declare dependencies through `needs`. See [values and borrowed resources](https://github.com/Luqueee/tinfra/tree/main/examples/object).
+A `test` value is created for each test. A `session` value is built once per worker and shared. A value declares what it depends on with `needs`. Don't log URLs that carry credentials, and use a disposable environment for tests that write to a borrowed system. The [object example](https://github.com/Luqueee/tinfra/tree/main/examples/object) combines `external`, a service and values.
 
-## Docker Compose
+## Use a Compose file
 
-Use an existing Compose file when the stack itself is the source of truth:
+`compose` makes each service of your file a binding. This needs the Docker Compose plugin.
 
-```ts
-import { tinfra, compose } from 'tinfra';
+```yaml title="compose.yaml"
+services:
+  cache:
+    image: redis:7
+    ports: ['6379:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 1s
+      retries: 20
+  worker:
+    image: busybox:1.36
+    command: sleep 3600
+    depends_on:
+      cache:
+        condition: service_healthy
+```
+
+```ts title="tinfra.config.ts"
+import { compose, tinfra } from 'tinfra';
 
 export default tinfra.use(compose('./compose.yaml', { name: 'stack' }));
 ```
 
-Place `compose.yaml` beside the configuration, then request the service bindings your tests need. Each Compose service becomes a binding with `host` and, for published ports, `port` and `port<container>` outputs. Tinfra invokes real `docker compose up --wait` using an isolated project name and random host ports, then `down -v` on cleanup. Docker and the Compose plugin must be installed. `tinfra generate` writes service types; with the explicit name above the output is `.tinfra/stack/infra.ts`. `tinfra compose <name> <files...> --check` checks the generated output without writing it. A Compose health check is useful when merely starting a container does not mean its application is ready. See the [complete Compose example](https://github.com/Luqueee/tinfra/tree/main/examples/compose).
+Generate the service types, then check them without writing:
 
-## Isolation and cleanup
+```sh title="Terminal"
+npx tinfra compose stack compose.yaml
+npx tinfra compose stack compose.yaml --check
+```
 
-Ordinary owned resources are session-lived, so their state is shared unless configured otherwise. For supported databases, bind with `isolate: 'test'` or `isolate: 'suite'` to copy a migrated template per test or test file; `keep: 'on-failure'` retains failed copies for diagnosis. For supported container resources, `fresh: 'test'` or `fresh: 'suite'` starts a fresh resource instead. See [Test databases and caches](/docs/tinfra/guides/storage) for the database and cache workflows.
+Tinfra writes `.tinfra/stack/infra.ts`; `tinfra generate` writes it too. A test then asks for `cache` and reads `cache.host` and `cache.port`. A published port also appears as `port<container>`. The run uses `docker compose up --wait` with its own project name and random host ports, then `down -v`. Add a health check when a started container is not yet a ready program. The [Compose example](https://github.com/Luqueee/tinfra/tree/main/examples/compose) has the test.
 
-Tinfra releases resources in reverse dependency order even after errors or cancellation. If readiness times out, check the command, container logs, health path, image availability and Docker access; increase the readiness timeout only when the application really needs longer. A fixed port may already be occupied. Crash cleanup depends on the selected runtime, and borrowed infrastructure is never cleaned up by Tinfra. Do not treat a shared external database as isolated simply because it is bound to a project.
+## Share or isolate state
+
+A resource lives for the whole session, so tests share its state. PostgreSQL and MySQL take `isolate`. Container resources, MongoDB included, take `fresh`:
+
+| Binding option | Scope of the copy |
+|---|---|
+| `isolate: 'test'` or `'suite'` | A copy of the migrated database per test or test file |
+| `fresh: 'test'` or `'suite'` | A new container per test or test file |
+
+Tinfra releases resources in reverse dependency order, also after errors and cancellation. It never cleans up borrowed systems, and binding a shared database to a project does not isolate it. A fixed port can already be taken. What survives a killed process depends on the container engine; `docker()` removes its containers with a [reaper](/docs/tinfra/reference/container-options#docker-connection).

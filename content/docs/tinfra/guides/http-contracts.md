@@ -1,25 +1,59 @@
 ---
 title: Test an HTTP service
-description: Test HTTP services with raw requests, handwritten TypeScript contracts or imported OpenAPI 3.1 definitions.
+description: Send raw requests, check responses against a TypeScript contract, or build a client from an OpenAPI 3.1 document.
 group: Guides
-order: 3
+order: 30
 ---
 
-Start with a raw request when you only need an assertion. Add a contract when you want typed operations and response validation, or import an existing OpenAPI document instead of duplicating it. None of these choices requires another. For contracts derived from a service source, see [Generate a contract](/docs/tinfra/guides/generation).
+Use a raw request when an assertion on status and body is enough. Add a contract when you want typed operations and response validation. To derive the contract from your service's source code, see [Generate a contract](/docs/tinfra/guides/generation).
 
-## Raw HTTP
+## Before you start
 
-Point `http.client` at a running HTTP service. This test assumes the service answers `GET /health` on port 3000, so start it before running the test. A raw client needs no project and no contract, and your test decides what to assert.
+You need Node.js 24. No Docker. In an empty directory:
 
-```ts title="health.ts"
-import { http } from 'tinfra';
-
-export const client = http.client({ baseUrl: 'http://127.0.0.1:3000' });
+```sh title="Terminal"
+npm init -y
+npm pkg set type=module
+npm install --save-dev tinfra@0.6.1 @tinfra/cli@0.6.1 vitest@5 zod
 ```
+
+`@tinfra/cli` has to be in the project for [Vitest runs](/docs/tinfra/guides/troubleshooting#cannot-find-package-vitest) with 0.6.1.
+
+Save this users service. It prints `TINFRA_READY` with its address, which is how Tinfra learns the port:
+
+```ts title="server.ts"
+import { createServer } from 'node:http';
+
+const users: Record<string, string> = { ada: 'Ada Lovelace' };
+
+const server = createServer((req, res) => {
+  if (req.url === '/health') {
+    res.end('ok');
+    return;
+  }
+  const id = req.url?.split('/')[2] ?? '';
+  const name = users[id];
+  res.setHeader('content-type', 'application/json');
+  res.statusCode = name === undefined ? 404 : 200;
+  res.end(JSON.stringify(name === undefined ? { message: 'User not found' } : { id, name }));
+});
+
+server.listen(Number(process.env.PORT ?? 0), '127.0.0.1', () => {
+  const address = server.address();
+  if (address !== null && typeof address === 'object')
+    console.log(`TINFRA_READY http://127.0.0.1:${address.port}`);
+});
+```
+
+## Send a raw request
+
+`http.client` needs a running server and nothing else: no project, no contract.
 
 ```ts title="health.test.ts"
 import { expect, test } from 'vitest';
-import { client } from './health';
+import { http } from 'tinfra';
+
+const client = http.client({ baseUrl: 'http://127.0.0.1:3000' });
 
 test('the service is healthy', async () => {
   const response = await client.get('/health');
@@ -27,13 +61,26 @@ test('the service is healthy', async () => {
 });
 ```
 
+Start the service in one terminal with `PORT=3000 node server.ts`, then run the test in another:
+
+```sh title="Terminal"
+npx vitest run health.test.ts
+```
+
+```text title="Output"
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+```
+
+If nothing listens on the port, the test fails with `TypeError: fetch failed` and `connect ECONNREFUSED 127.0.0.1:3000`. A clean CI worker has nothing listening, so there declare the service in a project, as below. Stop the server when you are done.
+
 ## Declare a contract
 
-Define inputs and status-specific responses with Standard Schema validators, then bind the contract to the service. The example uses Zod and Vitest and starts its own local service. Tinfra injects the typed client into each test that lists the binding in `needs`. The test still writes the behavioral assertions.
+The contract lists each operation's method, path, inputs and the body allowed for each status, with any Standard Schema validator such as Zod. The project binds it to a service that Tinfra starts and stops:
 
 ```ts title="tinfra.config.ts"
 import { fileURLToPath } from 'node:url';
-import { http, tinfra, service } from 'tinfra';
+import { http, service, tinfra } from 'tinfra';
 import { z } from 'zod';
 
 const user = z.object({ id: z.string(), name: z.string() });
@@ -49,25 +96,23 @@ const contract = http.define({
   },
 });
 
-const t = tinfra.bind(
+export default tinfra.bind(
   'api',
   service({
-    command: [process.execPath, fileURLToPath(new URL('../servers/users.ts', import.meta.url))],
+    command: [process.execPath, fileURLToPath(new URL('./server.ts', import.meta.url))],
     ready: { type: 'http', path: '/health', timeoutMs: 5000 },
   }),
-  // With a contract the test receives `api.client`, typed: operations, inputs and responses.
   { contract },
 );
-
-export default t;
 ```
+
+Tests that list `api` in `needs` receive a typed `api.client`. `call` returns the body of a successful response. `result` returns a declared failure as data instead of throwing:
 
 ```ts title="users.test.ts"
 import { expect } from 'vitest';
 import { vitest } from 'tinfra/vitest';
 import t from './tinfra.config';
 
-// Bind Vitest to the project; the callbacks get what `use` asks for.
 const test = t.test(vitest);
 
 test('returns a user that exists', { needs: ['api'] }, async ({ api }) => {
@@ -84,23 +129,25 @@ test('exposes a declared failure as data', { needs: ['api'] }, async ({ api }) =
 });
 ```
 
-> Use `client.call` for validated success data, or `client.result` to assert a declared failure as data.
-
-Run `bun run example:http` from the repository root, or [read the complete HTTP example](https://github.com/Luqueee/tinfra/tree/main/examples/http). The first test checks the returned user. The second checks that a missing user produces the declared `404`. If a response doesn't match the contract, investigate the service response and the schema: a typed client is not proof of how the service behaves.
-
-## Import OpenAPI
-
-For an OpenAPI 3.1 document in the supported subset, pass the file to `importOpenApi` and hand the portable contract to `generateClient`. Run `node generate.ts` from the project directory that holds both files. The script lists the paths of the generated artifacts. It does not write them or start a service.
-
-```ts title="generate.ts"
-import { generateClient } from 'tinfra';
-import { importOpenApi } from 'tinfra';
-
-const contract = await importOpenApi('./openapi.yaml', { roots: [process.cwd()] });
-const { files } = await generateClient(contract);
-
-for (const path of Object.keys(files)) console.log(path);
+```sh title="Terminal"
+npx tinfra test users.test.ts
 ```
+
+```text title="Output"
+[start] Starting resources
+[success] Ready: api
+…
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+```
+
+Change `'nobody'` to `'ada'` and the second test fails on `expect(result.ok).toBe(false)`: the response fits the contract, but it is wrong for this test. The contract checks the shape of the exchange. If a bug returned Ada for every ID, only your assertion would catch it.
+
+A response that breaks the contract fails with `HttpValidationError: HTTP response did not match its declared schema`. Check the service and the schema; a typed client says nothing about how the service behaves.
+
+## Build a client from OpenAPI
+
+For an OpenAPI 3.1 document in the supported subset, `importOpenApi` reads the file into a contract and `generateClient` plans the client files. The script below only lists them. It writes nothing and starts no service.
 
 ```yaml title="openapi.yaml"
 openapi: 3.1.0
@@ -136,6 +183,27 @@ paths:
                 required: [message]
                 properties:
                   message: { type: string }
+```
+
+```ts title="generate.ts"
+import { generateClient, importOpenApi } from 'tinfra';
+
+const contract = await importOpenApi('./openapi.yaml', { roots: [process.cwd()] });
+const { files } = await generateClient(contract);
+
+for (const path of Object.keys(files)) console.log(path);
+```
+
+`roots` limits which files the import may read.
+
+```sh title="Terminal"
+node generate.ts
+```
+
+```text title="Output"
+runtime.ts
+schemas/e/2.ts
+operations/e/2/getUser.ts
 ```
 
 Next: [A PostgreSQL database per test](/docs/tinfra/examples/isolated-postgres).

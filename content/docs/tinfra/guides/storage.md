@@ -1,18 +1,68 @@
 ---
-title: Test databases and caches
-description: Test PostgreSQL and MySQL databases, Redis-compatible caches and object storage with Tinfra resources and isolation options.
+title: Test a PostgreSQL or MySQL database
+description: Give each test a private copy of a migrated PostgreSQL or MySQL database and query it with a client typed from your schema.
 group: Guides
-order: 4
+order: 40
 ---
 
-Choose the resource your test actually needs: a typed SQL client for database assertions, a fresh Redis-compatible server for cache tests, or an existing object-storage endpoint with its native client. Isolation and cleanup depend on who owns each resource. See [A PostgreSQL database per test](/docs/tinfra/examples/isolated-postgres) for a test-isolated database in action.
+Use `postgres()` or `mysql()` when a test asserts on rows. Tinfra starts the server in a container, applies your migrations and hands the test a typed client. For documents, see [Test a MongoDB database](/docs/tinfra/guides/mongodb). For keys, see [Test a Redis-compatible cache](/docs/tinfra/guides/cache). For buckets, see [Test object storage](/docs/tinfra/guides/object-storage).
 
-## PostgreSQL and MySQL
+## Before you start
 
-Install Docker and your migration tool's database driver (`pg` for the PostgreSQL example, `mysql2` for MySQL). Declare a migration command that reads `DATABASE_URL`; Tinfra runs it against a fresh database during introspection and against the template used for isolation.
+- Docker running. The first run downloads the database image.
+- A project with `"type": "module"` in `package.json`.
+- These packages:
+
+```sh title="Terminal"
+npm install -D tinfra@0.6.1 @tinfra/cli@0.6.1 vitest@5 pg
+```
+
+## Declare the database
+
+`migrate` is your migration command. Tinfra runs it on the host with the database URL in `DATABASE_URL`.
 
 ```ts title="tinfra.config.ts"
-// tinfra.config.ts
+import { fileURLToPath } from 'node:url';
+import { tinfra, docker, postgres } from 'tinfra';
+
+export default tinfra.use(docker()).bind(
+  'db',
+  postgres({
+    migrate: [process.execPath, fileURLToPath(new URL('./migrate.ts', import.meta.url))],
+  }),
+);
+```
+
+A script that creates one table stands in for your migration tool here:
+
+```ts title="migrate.ts"
+import { Client } from 'pg';
+
+const client = new Client({ connectionString: process.env.DATABASE_URL });
+await client.connect();
+await client.query('CREATE TABLE IF NOT EXISTS users (id integer PRIMARY KEY, name text NOT NULL)');
+await client.end();
+```
+
+## Generate the schema
+
+Tinfra starts a fresh database, migrates it, reads its catalog and writes the schema file:
+
+```sh title="Terminal"
+npx tinfra introspect db
+```
+
+```text title="Output"
+[success] Wrote …/.tinfra/db/schema.ts
+```
+
+The start of the path is your project directory. Commit the file and keep formatters from rewriting it.
+
+## Turn on isolation
+
+Import the schema and add the binding options. `isolate: 'test'` migrates a template database once and copies it for each test.
+
+```ts title="tinfra.config.ts" {3,10}
 import { fileURLToPath } from 'node:url';
 import { tinfra, docker, postgres } from 'tinfra';
 import { schema } from './.tinfra/db/schema';
@@ -20,134 +70,109 @@ import { schema } from './.tinfra/db/schema';
 export default tinfra.use(docker()).bind(
   'db',
   postgres({
-    database: 'app',
     migrate: [process.execPath, fileURLToPath(new URL('./migrate.ts', import.meta.url))],
   }),
   { schema, isolate: 'test', keep: 'on-failure' },
 );
 ```
 
-Run `tinfra introspect db` to start the database, apply migrations and generate `.tinfra/db/schema.ts`. Commit the generated schema and use `tinfra introspect db --check` in CI to detect drift without rewriting it. On a first setup where the generated import does not yet exist, initially bind without `schema`, introspect, then add the import and binding option. Keep formatters from rewriting generated files.
+| Option | Effect |
+|---|---|
+| `isolate: 'test'` | One database per test |
+| `isolate: 'suite'` | One database per test file |
+| `keep: 'on-failure'` | Keeps the copy of a failed test and lists its URL |
 
-With a `users` table matching the example, bind Vitest to the project and request the database. Run `tinfra test`; the assertions check the inserted row through the isolated client:
+PostgreSQL isolation needs PostgreSQL 13 or later and a role that may create databases.
 
-```ts
+Without `isolate`, the server stays empty until introspection. Pass `migrateOn: 'start'` to `postgres()` when the server itself needs the schema, for example for a service that reads it.
+
+## Write the test
+
+```ts title="users.test.ts"
 import { expect } from 'vitest';
 import { vitest } from 'tinfra/vitest';
 import t from './tinfra.config';
 
 const test = t.test(vitest);
+
 test('persists a user', { needs: ['db'] }, async ({ db }) => {
   await db.client.insert('users', { id: 1, name: 'Ana' });
   expect(await db.client.get('users', 1)).toMatchObject({ name: 'Ana' });
-  expect(await db.client.count('users')).toBe(1);
   expect(await db.client.find('users', { name: 'Ana' })).toHaveLength(1);
 });
-```
 
-The typed client offers `get`, `find`, `count`, and `insert`; `find` and `count` use equality filters. Composite keys use an object, for example `get('memberships', { user_id: 1, team: 'core' })`.
-
-Inserts may omit generated/defaulted columns; there is no update or delete API. A schema mismatch requires re-introspection. SQL constraint errors expose `ConstraintViolation` and a kind such as `foreignKey`.
-
-### Isolation
-
-`isolate: 'test'` creates a private database per test; `'suite'` uses one per test file. Tinfra migrates a template once and copies it. `keep: 'on-failure'` retains a failed copy and the test runner reports it and waits for Enter so you can inspect it. Without isolation, migrations do **not** run automatically when the database starts: run them in your setup. PostgreSQL isolation needs PostgreSQL 13+ and a role allowed to create databases. See the [PostgreSQL example](https://github.com/Luqueee/tinfra/tree/main/examples/database).
-
-### MySQL
-
-For MySQL, replace `postgres` with `mysql` from `tinfra`; the binding and client are the same. MySQL 8 isolation uses a root account and recreates tables, keys, foreign keys and defaults, then copies rows; views, routines and triggers are not copied. MySQL inserts require a primary key because the row is read back after insertion. `tinyint(1)` is a number (0 or 1), and `bigint` and `decimal` values arrive as strings. MySQL 8 clients connecting without TLS on loopback may require `allowPublicKeyRetrieval: true`; configure your migration tool accordingly. See the [MySQL example](https://github.com/Luqueee/tinfra/tree/main/examples/mysql).
-
-### Troubleshoot introspection
-
-If introspection fails, check Docker access, migration command and driver installation, then inspect the migration's error. If `--check` fails, regenerate and review the schema. Isolation failures can indicate missing database-creation privileges.
-
-## Redis-compatible caches
-
-With Docker available, Redis, Valkey and Dragonfly use the same Redis-protocol client. Bind a disposable cache with `store: true` to make the client available:
-
-```ts title="tinfra.config.ts"
-import { tinfra, docker, redis } from 'tinfra';
-
-export default tinfra.use(docker()).bind('cache', redis(), {
-  store: true,
-  fresh: 'test',
+test('starts empty', { needs: ['db'] }, async ({ db }) => {
+  expect(await db.client.count('users')).toBe(0);
 });
 ```
 
-```ts
-import { expect } from 'vitest';
-import { vitest } from 'tinfra/vitest';
-import t from './tinfra.config';
+```sh title="Terminal"
+npx tinfra test
+```
 
-const test = t.test(vitest);
-test('expires sessions', { needs: ['cache'] }, async ({ cache }) => {
-  await cache.client.set('session:1', 'ana', { ttlSeconds: 60 });
-  expect(await cache.client.get('session:1')).toBe('ana');
-  expect(await cache.client.count('session:*')).toBe(1);
-  expect(await cache.client.delete('session:1')).toBe(true);
+```text title="Output"
+[start] Starting resources
+[success] Ready: db
+…
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+```
+
+The client has four methods:
+
+| Method | Does |
+|---|---|
+| `get(table, key)` | One row by primary key. A composite key is an object: `get('memberships', { user_id: 1, team: 'core' })` |
+| `find(table, filter)` | Rows whose columns equal the filter, ordered by primary key |
+| `count(table, filter)` | Number of matching rows |
+| `insert(table, row)` | Inserts and returns the stored row. Columns with a default can be omitted |
+
+There is no update or delete. A broken constraint throws `ConstraintViolation` with a `kind` such as `foreignKey`. After a migration changes the schema, introspect again.
+
+When a test fails, `keep: 'on-failure'` lists the database it kept:
+
+```text title="Output"
+[warn] Kept after failed tests:
+  postgres://postgres:tinfra@127.0.0.1:33148/tinfra_61feb053494141cd_ce751b0410e5
+```
+
+In an interactive terminal, Tinfra then waits for Enter so you can connect. Without a terminal, as in CI, it does not wait and the session ends.
+
+## Check for drift in CI
+
+`--check` compares the committed schema with a freshly migrated database and writes nothing:
+
+```sh title="Terminal"
+npx tinfra introspect db --check
+```
+
+```text title="Output"
+[success] Up to date …/.tinfra/db/schema.ts
+```
+
+## Use MySQL
+
+Install `mysql2` instead of `pg`, replace `postgres` with `mysql` in the config and connect with `mysql2` in the migration:
+
+```ts title="migrate.ts"
+import { createConnection } from 'mysql2/promise';
+
+const connection = await createConnection({
+  uri: process.env.DATABASE_URL,
+  allowPublicKeyRetrieval: true,
 });
+await connection.query('CREATE TABLE IF NOT EXISTS users (id int PRIMARY KEY, name text NOT NULL)');
+await connection.end();
 ```
 
-Run the test with `tinfra test`; it checks the stored value, matching key count and deletion. ### Cache client
+`allowPublicKeyRetrieval` lets a MySQL 8 client log in over loopback without TLS. Configure your own migration tool the same way. The test file is unchanged, and these limits apply:
 
-The client also offers `exists`, `keys(pattern?, { limit? })`, `ttl(key)`, `database(n)` and publish/subscribe. `get` returns `undefined` for a missing key; `ttlSeconds` is a positive whole number. `keys` returns every match in the server's order and fails with an error coded `keys_truncated` when more than `limit` keys (1000 by default) match, so a result is never silently cut; pass `partial: true` to get the first `limit` keys instead. `ttl` returns the seconds left, `null` for a key that never expires and `undefined` for a missing key.
+- Isolation uses the `root` account and recreates tables, keys, foreign keys and defaults, then copies rows. Views, routines and triggers are not copied.
+- `insert` needs a primary key, because Tinfra reads the row back after inserting it.
+- `tinyint(1)` is a number, 0 or 1. `bigint` and `decimal` values arrive as strings.
 
-`database(n)` returns a client for numbered logical database `n` of the same server (Redis `SELECT`), for example `await using other = await cache.client.database(2)`; every `database(n)` call with the same `n` shares one connection, which closes when the last of those clients is disposed or with the client that made it, and rejects an invalid number or a server without numbered databases.
+## Troubleshoot
 
-`fresh: 'test'` starts a separate server for each test, including services that depend on it; `'suite'` scopes it to a test file. Without `fresh`, a session shares state. `redis({ password: '...' })` enables a password; avoid exposing credentials in logs. See the [cache example](https://github.com/Luqueee/tinfra/tree/main/examples/cache).
+If introspection fails, check that Docker is reachable and the database driver is installed, then read the migration's own error. If `--check` fails, run introspection again and review the difference. An isolation error can mean the role may not create databases.
 
-## Object storage
-
-Tinfra has no built-in S3 or object-storage resource and no typed bucket client. Run an S3-compatible service through your own Compose file or borrow an existing test endpoint with `external`:
-
-```ts title="tinfra.config.ts"
-// tinfra.config.ts
-import { external, tinfra } from 'tinfra';
-
-export default tinfra.bind('objects', external({ url: process.env.S3_ENDPOINT ?? '' }));
-```
-
-For example, install `@aws-sdk/client-s3` in your project and use test-only credentials in the environment. This test creates and removes its own bucket:
-
-```ts
-import { randomUUID } from 'node:crypto';
-import {
-  S3Client,
-  CreateBucketCommand,
-  PutObjectCommand,
-  GetObjectCommand,
-  DeleteObjectCommand,
-  DeleteBucketCommand,
-} from '@aws-sdk/client-s3';
-import { expect } from 'vitest';
-import { vitest } from 'tinfra/vitest';
-import t from './tinfra.config';
-
-const test = t.test(vitest);
-test('stores an object', { needs: ['objects'] }, async ({ objects }) => {
-  const client = new S3Client({
-    endpoint: objects.url,
-    region: 'us-east-1',
-    forcePathStyle: true,
-  });
-  const Bucket = `tinfra-${randomUUID()}`;
-  const Key = 'hello.txt';
-  await client.send(new CreateBucketCommand({ Bucket }));
-  try {
-    await client.send(new PutObjectCommand({ Bucket, Key, Body: 'hello' }));
-    const object = await client.send(new GetObjectCommand({ Bucket, Key }));
-    expect(await object.Body?.transformToString()).toBe('hello');
-  } finally {
-    try {
-      await client.send(new DeleteObjectCommand({ Bucket, Key }));
-      await client.send(new DeleteBucketCommand({ Bucket }));
-    } finally {
-      client.destroy();
-    }
-  }
-});
-```
-
-Use credentials accepted by your test service, for example the AWS SDK's environment credential provider, and set `S3_ENDPOINT` to its reachable URL. Bucket-creation rules and path-style support vary by provider. If creation or cleanup fails, inspect the endpoint, credentials and provider logs and remove any test bucket that remains.
-
-With borrowed storage, Tinfra will not create, isolate or delete anything for you: never point destructive cleanup at production. A Compose-owned service is removed with its stack, including Compose volumes on `down -v`. Configure credentials via your test environment rather than committing real secrets. See the [Compose example](https://github.com/Luqueee/tinfra/tree/main/examples/compose) for stack setup and [borrowed resources](https://github.com/Luqueee/tinfra/tree/main/examples/object) for `external`.
+Complete projects: [PostgreSQL](https://github.com/Luqueee/tinfra/tree/main/examples/database) and [MySQL](https://github.com/Luqueee/tinfra/tree/main/examples/mysql). To run one, follow [A PostgreSQL database per test](/docs/tinfra/examples/isolated-postgres).

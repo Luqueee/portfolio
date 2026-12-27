@@ -1,23 +1,161 @@
 ---
-title: Test a users service
-description: Run a TypeScript integration test against a local users service, break an assertion and restore it.
+title: Run your first test
+description: Create a demo project from npm, read its test, break it, then add Tinfra to a service of your own.
 group: Get started
-order: 2
+order: 20
 ---
-
-Run two tests against a service with one user, Ada Lovelace, then break one of them on purpose.
 
 ## Before you start
 
-- Git
-- Node.js 24
-- Bun 1.5.0
+- Node.js 24 with npm
+- Access to the npm registry
+- No Docker, no account
 
-The example runs from a source checkout and starts its own server. You don't need Docker or an API key.
+## Create the demo
 
-## Run the example
+`create demo` writes a small project, installs it and runs its test with `node:test`.
 
-Clone the repository and run the HTTP example:
+```sh title="Terminal"
+npx tinfra create demo
+```
+
+```text title="Output"
+[start] Starting resources
+[success] Ready: service
+✔ greets over HTTP (24.547518ms)
+ℹ tests 1
+…
+ℹ pass 1
+ℹ fail 0
+…
+[success] Demo ready in tinfra-demo. Run cd tinfra-demo && npm test to try it again.
+```
+
+> If `tinfra-demo` already exists: the command stops with `Cannot create demo: … already exists; nothing was overwritten`. Run it from another directory.
+
+## Read the three files
+
+The service is a greeter that listens on the port in `PORT`:
+
+```js title="service/server.js"
+import { createServer } from 'node:http';
+
+createServer((_, response) => response.end('Hello, Tinfra!'))
+  .listen(Number(process.env.PORT ?? 3000), '127.0.0.1');
+```
+
+The project names it `service`. Tinfra replaces `{port}` with a free port and waits until that port accepts a TCP connection.
+
+```ts title="tinfra.config.ts"
+import { fileURLToPath } from 'node:url';
+import { tinfra, service } from 'tinfra';
+
+export default tinfra.bind('service', service({
+  command: ['node', 'server.js'],
+  cwd: fileURLToPath(new URL('./service', import.meta.url)),
+  env: { PORT: '{port}' },
+  ready: { type: 'tcp' },
+}));
+```
+
+The test asks for `service` by name and reads its `url`:
+
+```ts title="greeting.test.ts"
+import assert from 'node:assert/strict';
+import { nodeTest } from 'tinfra/node-test';
+import t from './tinfra.config.ts';
+
+const test = t.test(nodeTest);
+test('greets over HTTP', { needs: ['service'] }, async ({ service }) => {
+  const response = await fetch(service.url);
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), 'Hello, Tinfra!');
+});
+```
+
+## Make the test fail
+
+In `greeting.test.ts`, change the expected `'Hello, Tinfra!'` to `'Hello, world!'`. Then run the test from inside the project:
+
+```sh title="Terminal"
+cd tinfra-demo
+npm test
+```
+
+`npm test` runs `tinfra test --runner=node:test`. It exits with status 1:
+
+```text title="Output"
+[start] Starting resources
+[success] Ready: service
+✖ greets over HTTP (26.677936ms)
+…
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'Hello, Tinfra!'
+  - 'Hello, world!'
+…
+[error] node --test failed with exit code 1
+```
+
+Put `'Hello, Tinfra!'` back and `npm test` reports `pass 1` again. Start the tests with `tinfra test`, which `npm test` does here: the runner on its own has no service to talk to.
+
+## Test a service of your own
+
+In your repository, say the service is in `api/`, has a `start` script and reads `PORT`. From the repository root, install Tinfra. The second command turns the root package into an ES module, which `tinfra.config.ts` needs.
+
+```sh title="Terminal"
+npm install --save-dev tinfra@0.6.1
+npm pkg set type=module
+```
+
+`add` reads the files in `api/`, shows what it found and asks before it writes. It does not run your code. To skip the question, pass `--yes`:
+
+```sh title="Terminal"
+npx tinfra add api --yes
+```
+
+```text title="Output"
+[info] api  service  (starts via npm run start (package.json))
+[info]   process: npm run start (package.json)
+[info]   port: Tinfra's free port goes in PORT
+[info] Files to write: tinfra.config.ts
+[success] Declared "api" in …/tinfra.config.ts. Try: tinfra test --only=api
+```
+
+`add` writes no tests. Save this one next to `tinfra.config.ts`, with a path and status that your service answers:
+
+```ts title="api.test.ts"
+import assert from 'node:assert/strict';
+import { nodeTest } from 'tinfra/node-test';
+import t from './tinfra.config.ts';
+
+const test = t.test(nodeTest);
+test('api answers', { needs: ['api'] }, async ({ api }) => {
+  const response = await fetch(api.url);
+  assert.equal(response.status, 200);
+});
+```
+
+```sh title="Terminal"
+npx tinfra test --runner=node:test api.test.ts
+```
+
+```text title="Output"
+[start] Starting resources
+[success] Ready: api
+✔ api answers (10.360965ms)
+ℹ tests 1
+…
+ℹ pass 1
+ℹ fail 0
+```
+
+> To use Vitest instead: install `@tinfra/cli@0.6.1` and `vitest@5` as development dependencies, import `vitest` from `tinfra/vitest` and drop `--runner`. Without `@tinfra/cli` in the project, 0.6.1 fails with [`Cannot find package 'vitest'`](/docs/tinfra/guides/troubleshooting#cannot-find-package-vitest).
+
+## Optional: run the repository examples
+
+The [example projects](/docs/tinfra/examples/catalog) run from a source checkout, which also needs Git and Bun 1.5.0:
 
 ```sh title="Terminal"
 git clone https://github.com/Luqueee/tinfra.git
@@ -26,103 +164,14 @@ bun install --frozen-lockfile
 bun run example:http
 ```
 
-Look for two passing tests in the Vitest output. The example starts and stops its own server, so you can run the last command again as is.
+The last command builds the checkout, then runs two tests against a users service:
 
-## Read the test
-
-Open `examples/http/users.test.ts`. The first test says it needs `api` and receives a typed client. `call` returns the decoded response, and the assertion is plain Vitest.
-
-```ts title="users.test.ts" {8-9}
-import { expect } from 'vitest';
-import { vitest } from 'tinfra/vitest';
-import t from './tinfra.config';
-
-// Bind Vitest to the project; the callbacks get what `use` asks for.
-const test = t.test(vitest);
-
-test('returns a user that exists', { needs: ['api'] }, async ({ api }) => {
-  expect(await api.client.call('getUser', { id: 'ada' })).toEqual({
-    id: 'ada',
-    name: 'Ada Lovelace',
-  });
-});
-
-test('exposes a declared failure as data', { needs: ['api'] }, async ({ api }) => {
-  const result = await api.client.result('getUser', { id: 'nobody' });
-  expect(result.ok).toBe(false);
-  expect(result.status).toBe(404);
-});
+```text title="Output"
+[start] Starting resources
+[success] Ready: api
+…
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
 ```
 
-## Find where api comes from
-
-The project in `tinfra.config.ts` binds the name `api` to a service. Tinfra runs the command and waits up to five seconds for `/health` to answer. The contract maps `getUser` to `GET /users/:id` and allows a `200` with a user and a `404` with a message.
-
-```ts title="tinfra.config.ts" {14,20-23}
-import { fileURLToPath } from 'node:url';
-import { http, tinfra, service } from 'tinfra';
-import { z } from 'zod';
-
-const user = z.object({ id: z.string(), name: z.string() });
-const failure = z.object({ message: z.string() });
-
-const contract = http.define({
-  getUser: {
-    method: 'GET',
-    path: '/users/:id',
-    params: z.object({ id: z.string() }),
-    response: user,
-    responses: { 200: user, 404: failure },
-  },
-});
-
-const t = tinfra.bind(
-  'api',
-  service({
-    command: [process.execPath, fileURLToPath(new URL('../servers/users.ts', import.meta.url))],
-    ready: { type: 'http', path: '/health', timeoutMs: 5000 },
-  }),
-  // With a contract the test receives `api.client`, typed: operations, inputs and responses.
-  { contract },
-);
-
-export default t;
-```
-
-The command starts this server:
-
-```ts title="../servers/users.ts"
-import { createServer } from 'node:http';
-
-const users: Record<string, string> = { ada: 'Ada Lovelace' };
-
-const server = createServer((req, res) => {
-  if (req.url === '/health') {
-    res.end('ok');
-    return;
-  }
-  const id = req.url?.split('/')[2] ?? '';
-  const name = users[id];
-  res.setHeader('content-type', 'application/json');
-  res.statusCode = name === undefined ? 404 : 200;
-  res.end(JSON.stringify(name === undefined ? { message: 'User not found' } : { id, name }));
-});
-
-server.listen(0, '127.0.0.1', () => {
-  const address = server.address();
-  if (address !== null && typeof address === 'object')
-    console.log(`TINFRA_READY http://127.0.0.1:${address.port}`);
-});
-```
-
-> No port to configure: the server listens on port 0 and prints `TINFRA_READY` with its URL. Tinfra reads the address from that line.
-
-## Make a test fail
-
-The second test uses `result`, which returns a declared `404` instead of throwing. In that test, change `id: 'nobody'` to `id: 'ada'`, leave the assertions alone and run `bun run example:http` again.
-
-The first test still passes. The second stops at `expect(result.ok).toBe(false)` because the service found Ada. The response fits the contract, but it is wrong for this test. Restore `'nobody'` and both tests pass.
-
-## Use your own service
-
-If you already have a URL, start with [a raw request](/docs/tinfra/guides/http-contracts#raw-http). If the test should start the service, [bind it to your project](/docs/tinfra/guides/projects).
+Next: [check the responses against a contract](/docs/tinfra/guides/http-contracts#declare-a-contract).
