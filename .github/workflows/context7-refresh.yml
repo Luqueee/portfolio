@@ -1,0 +1,53 @@
+name: Context7 refresh
+
+on: deployment_status
+
+permissions:
+  actions: read
+
+jobs:
+  refresh:
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      github.event.deployment.environment == 'Production' &&
+      github.event.deployment.creator.login == 'vercel[bot]' &&
+      github.event.deployment_status.creator.login == 'vercel[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Job level: skipped preview runs must not replace a pending production run.
+    concurrency:
+      group: context7-refresh
+    steps:
+      # The last artifact name records the last refreshed content. actions/cache
+      # cannot be used: deployments of a commit SHA have no GITHUB_REF.
+      - name: Refresh Context7 if the Tinfra docs changed
+        id: refresh
+        env:
+          CONTEXT7_API_KEY: ${{ secrets.CONTEXT7_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error --max-time 30 --output llms-full.txt \
+            https://luqueee.dev/docs/tinfra/llms-full.txt
+          name="context7-$(sha256sum llms-full.txt | cut -d' ' -f1)"
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '[.artifacts[] | select(.expired | not) | .name | select(startswith("context7-"))][0]')
+          if [ "$name" = "$last" ]; then
+            echo "Tinfra docs unchanged; skipping refresh."
+            exit 0
+          fi
+          if [ -z "$CONTEXT7_API_KEY" ]; then
+            echo "::error::Actions secret CONTEXT7_API_KEY is not set."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 30 \
+            --header "Authorization: Bearer $CONTEXT7_API_KEY" \
+            --json '{"libraryName":"/llmstxt/luqueee_dev_tinfra_llms-full_txt"}' \
+            https://context7.com/api/v1/refresh
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Record the refreshed content
+        if: steps.refresh.outputs.name
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.refresh.outputs.name }}
+          path: llms-full.txt
