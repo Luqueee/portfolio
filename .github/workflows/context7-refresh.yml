@@ -1,6 +1,10 @@
 name: Context7 refresh
 
-on: deployment_status
+on:
+  deployment_status:
+  # Catches up on refreshes that Context7 deferred when no deployment follows.
+  schedule:
+    - cron: "17 6 * * *"
 
 permissions:
   actions: read
@@ -8,10 +12,11 @@ permissions:
 jobs:
   refresh:
     if: >-
-      github.event.deployment_status.state == 'success' &&
+      github.event_name == 'schedule' ||
+      (github.event.deployment_status.state == 'success' &&
       github.event.deployment.environment == 'Production' &&
       github.event.deployment.creator.login == 'vercel[bot]' &&
-      github.event.deployment_status.creator.login == 'vercel[bot]'
+      github.event.deployment_status.creator.login == 'vercel[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # Job level: skipped preview runs must not replace a pending production run.
@@ -39,11 +44,19 @@ jobs:
             echo "::error::Actions secret CONTEXT7_API_KEY is not set."
             exit 1
           fi
-          curl --fail-with-body --silent --show-error --max-time 30 \
+          status=$(curl --silent --show-error --max-time 30 \
+            --output response.json --write-out '%{http_code}' \
             --header "Authorization: Bearer $CONTEXT7_API_KEY" \
             --json '{"libraryName":"/llmstxt/luqueee_dev_tinfra_llms-full_txt"}' \
-            https://context7.com/api/v1/refresh
-          echo "name=$name" >> "$GITHUB_OUTPUT"
+            https://context7.com/api/v1/refresh)
+          if [ "$status" = 200 ]; then
+            echo "name=$name" >> "$GITHUB_OUTPUT"
+          elif [ "$status" = 400 ] && jq -e '.error == "too-early"' response.json >/dev/null; then
+            echo "::notice::Context7 refresh deferred (too early since the last update); the daily scheduled run will retry."
+          else
+            echo "::error::Context7 refresh failed with HTTP $status."
+            exit 1
+          fi
 
       - name: Record the refreshed content
         if: steps.refresh.outputs.name
