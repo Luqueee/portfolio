@@ -4,6 +4,9 @@ import { Link } from 'react-router'
 import { MarkdownPre } from '../components/shared/code-block'
 import { ExternalLink } from '../components/shared/external-link'
 import { BackLink, Eyebrow, Lead, PageContent, PageHeading } from '../components/shared/page'
+import { getBlogHeadings } from '../components/blog/blog-content'
+import { ProjectNote } from '../components/home/project-note'
+import { ProjectSketch } from '../components/home/project-sketch'
 import { MoleArticleDiagram } from '../components/diagrams/mole/article-diagram'
 import { KivgraphArticleDiagram } from '../components/diagrams/kivgraph/article-diagram'
 import { NestletArticleDiagram } from '../components/diagrams/nestlet/article-diagram'
@@ -50,8 +53,15 @@ export const articleClasses = `border-t border-line pt-[2px] text-[15px] leading
           [&_code:not(pre_code)]:rounded-[4px] [&_code:not(pre_code)]:bg-soft [&_code:not(pre_code)]:px-[5px] [&_code:not(pre_code)]:py-[2px] [&_code:not(pre_code)]:font-[family-name:monospace] [&_code:not(pre_code)]:text-[.9em] [&_code:not(pre_code)]:text-heading`
 
 export function ProjectArticle({ project }: { project: Project }) {
+  const content = articles[project.slug]
+  const headings = getBlogHeadings(content)
+  const ids = new Map(headings.map(({ line, id }) => [line, id]))
+  const components: Components = {
+    ...markdownComponents,
+    h2: ({ children, node }) => <h2 id={ids.get(node?.position?.start.line ?? 0)}>{children}</h2>,
+  }
   return (
-    <PageContent className="mt-[64px] max-[641px]:mt-[71px]">
+    <PageContent className="notebook mt-14 max-[641px]:mt-9">
       <Link
         to="/projects"
         className="group mb-[45px] inline-flex items-center gap-[8px] text-[12px] font-semibold text-muted hover:text-accent"
@@ -63,17 +73,35 @@ export function ProjectArticle({ project }: { project: Project }) {
         />
         All projects
       </Link>
-      <Eyebrow>{project.kind}</Eyebrow>
-      <PageHeading>{project.name}</PageHeading>
-      <Lead className="mb-[20px]">{project.description}</Lead>
-      <div className={linkRowClasses}>
-        <ExternalLink href={project.website}>
-          {'websiteLabel' in project ? project.websiteLabel : 'Website'} <ArrowUpRight size={14} />
-        </ExternalLink>
-        <ExternalLink href={project.repository}>GitHub <ArrowUpRight size={14} /></ExternalLink>
-      </div>
-      <article className={articleClasses}>
-        <ReactMarkdown components={markdownComponents}>{articles[project.slug]}</ReactMarkdown>
+      <header className="mb-9 grid items-center gap-x-8 gap-y-6 min-[800px]:grid-cols-[1fr_28%]">
+        <div>
+          <Eyebrow>{project.kind}</Eyebrow>
+          <PageHeading>{project.name}</PageHeading>
+          <div className="mb-3"><ProjectNote slug={project.slug} /></div>
+          <Lead className="mb-[20px]">{project.description}</Lead>
+          <div className={`${linkRowClasses} !mb-0`}>
+            <ExternalLink href={project.website}>
+              {'websiteLabel' in project ? project.websiteLabel : 'Website'} <ArrowUpRight size={14} />
+            </ExternalLink>
+            <ExternalLink href={project.repository}>GitHub <ArrowUpRight size={14} /></ExternalLink>
+          </div>
+        </div>
+        <ProjectSketch slug={project.slug} />
+      </header>
+      <details className="border-t border-line py-3">
+        <summary className="w-fit cursor-pointer font-note text-[23px] text-accent">On this page</summary>
+        <nav aria-label="On this page">
+          <ol className="mt-3 mb-2 ml-6 list-decimal space-y-2 text-sm text-muted marker:text-accent">
+            {headings.map((heading) => (
+              <li key={heading.id}>
+                <a href={`#${heading.id}`} className="hover:text-heading hover:underline">{heading.text}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </details>
+      <article className={`project-prose ${articleClasses}`}>
+        <ReactMarkdown components={components}>{content}</ReactMarkdown>
       </article>
       <BackLink to="/projects" className="mt-[26px] mb-[110px]">Back to all projects</BackLink>
     </PageContent>

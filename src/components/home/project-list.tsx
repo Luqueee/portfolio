@@ -1,4 +1,6 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
+import { ProjectSketch } from './project-sketch'
+import { ProjectNote } from './project-note'
 import { Link } from 'react-router'
 import { projects } from '../../data/projects'
 import { ExternalLink } from '../shared/external-link'
@@ -11,14 +13,17 @@ export function ProjectList({ className, featured = false }: { className?: strin
   return (
     <div className={`project-list ${spacing} ${featured ? 'ml-[40px] max-[641px]:ml-0' : ''}`}>
       {projects.map((project) => (
-        <article className={`project-row relative isolate py-[27px] max-[641px]:py-[22px] ${featured ? '' : 'border-b border-line px-[24px] first:border-t max-[641px]:px-[16px]'}`} key={project.slug}>
+        <article className={`project-row relative isolate py-[27px] max-[641px]:py-[22px] ${featured ? '' : 'grid items-center gap-x-10 gap-y-5 border-b border-dashed border-line first:border-t min-[740px]:grid-cols-[1fr_30%]'}`} key={project.slug}>
           <div>
-            <h3 className="mt-0 mb-[5px] font-heading text-[23px] font-bold tracking-[-.045em] text-heading">
+            <div className="mb-[5px]">
+              <h3 className="m-0 inline-block align-middle font-heading text-[23px] font-bold tracking-[-.045em] text-heading">
               <Link to={project.path} viewTransition className="group/story inline-flex items-center gap-[6px] hover:text-accent after:absolute after:inset-0 after:z-[1] after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-accent focus-visible:after:outline-offset-4">
                 {'icon' in project && <img src={project.icon} alt="" width={28} height={28} className={`mr-[3px] size-[28px] shrink-0 object-contain ${project.slug === 'mole' ? 'rounded-[6px] bg-[#090c10] p-[2px]' : ''}`} />}
-                {project.name}<ArrowRight size={18} className="relative top-px shrink-0 text-accent motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[ease] motion-safe:group-hover/story:translate-x-px motion-safe:group-focus-visible/story:translate-x-px" />
+                {project.name}
               </Link>
-            </h3>
+              </h3>
+              <ProjectNote slug={project.slug} />
+            </div>
             <p className="m-0 text-[13px] leading-[1.6] text-muted">{project.description}</p>
             <div className="project-links mt-[16px] flex flex-wrap gap-x-[25px] gap-y-[12px]">
               <Link to={project.path} viewTransition className={resourceLinkClasses}>
@@ -32,6 +37,7 @@ export function ProjectList({ className, featured = false }: { className?: strin
               </ExternalLink>
             </div>
           </div>
+          {!featured && <ProjectSketch slug={project.slug} />}
         </article>
       ))}
     </div>

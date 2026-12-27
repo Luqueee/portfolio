@@ -3,20 +3,21 @@ import { Link } from 'react-router'
 import type { BlogPost } from '../types/blog-post'
 import { BlogMarkdown, getBlogHeadings } from '../components/blog/blog-content'
 import { formatBlogDate } from '../components/blog/format-date'
-import { BackLink, Eyebrow, PageContent } from '../components/shared/page'
+import { BackLink, PageContent } from '../components/shared/page'
+import { BlogCover } from '../components/blog/cover'
 
 export function BlogArticle({ post, posts }: { post: BlogPost; posts: BlogPost[] }) {
   const headings = getBlogHeadings(post.content)
   const relatedPosts = posts.filter(item => item.slug !== post.slug).slice(0, 3)
 
   return (
-    <PageContent className="mt-[64px] max-[641px]:mt-[71px]">
+    <PageContent className="notebook mt-14 max-[641px]:mt-9">
       <Link to="/blog" viewTransition className="group mb-[39px] inline-flex items-center gap-[8px] text-[12px] font-semibold text-muted transition-colors hover:text-accent">
         <ArrowLeft size={14} className="transition-transform group-hover:-translate-x-px" aria-hidden="true" /> All writing
       </Link>
-      <header className="mb-[35px]">
-        <Eyebrow>Field notes</Eyebrow>
-        <h1 className="mt-[24px] mb-[14px] max-w-[820px] font-heading text-[clamp(35px,6vw,57px)] leading-[1.16] font-extrabold tracking-[-.065em] text-heading">{post.title}<span className="text-period">.</span></h1>
+      <header className="mb-9 grid items-center gap-8 min-[800px]:has-[>svg]:grid-cols-[1fr_28%]">
+        <div>
+        <h1 className="mb-4 font-heading text-[clamp(32px,5vw,47px)] leading-[1.16] font-extrabold tracking-[-.055em] text-balance text-heading">{post.title}<span className="text-period">.</span></h1>
         <p className="mt-0 mb-[20px] max-w-[670px] text-[clamp(17px,2vw,20px)] leading-[1.6] tracking-[-.02em] text-muted">{post.description}</p>
         <div className="flex flex-wrap items-center gap-x-[14px] gap-y-[8px] text-[10px] font-semibold tracking-[.08em] text-muted uppercase">
           <time dateTime={post.date}>{formatBlogDate(post.date)}</time>
@@ -26,27 +27,27 @@ export function BlogArticle({ post, posts }: { post: BlogPost; posts: BlogPost[]
         <ul className="mt-[15px] flex flex-wrap gap-[7px] p-0" aria-label="Article topics">
           {post.tags.map(tag => <li key={tag} className="list-none border border-line px-[8px] py-[3px] text-[9px] font-semibold tracking-[.04em] text-muted uppercase">{tag}</li>)}
         </ul>
+        </div>
+        <BlogCover slug={post.slug} />
       </header>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_190px] gap-[44px] max-[760px]:grid-cols-1 max-[760px]:gap-[25px]">
-        <article aria-label={post.title} className="min-w-0">
-          <BlogMarkdown content={post.content} />
-        </article>
-        {headings.length > 1 && (
-          <aside className="max-[760px]:order-first">
-            <nav aria-label="On this page" className="sticky top-[24px] border-l border-line pl-[16px] max-[760px]:static max-[760px]:border-l-0 max-[760px]:border-y max-[760px]:py-[13px] max-[760px]:pl-0">
-              <h2 className="mt-0 mb-[11px] text-[9px] font-bold tracking-[.13em] text-accent uppercase">On this page</h2>
-              <ol className="m-0 space-y-[7px] p-0">
-                {headings.map((heading, index) => (
-                  <li key={`${heading.id}-${index}`} className="list-none" style={{ paddingLeft: `${Math.max(0, heading.depth - 2) * 9}px` }}>
-                    <a href={`#${heading.id}`} className="text-[11px] leading-[1.5] text-muted transition-colors hover:text-heading">{heading.text}</a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          </aside>
-        )}
-      </div>
+      {headings.length > 1 && (
+        <details className="border-t border-line py-3">
+          <summary className="w-fit cursor-pointer font-note text-[23px] text-accent">On this page</summary>
+          <nav aria-label="On this page">
+            <ol className="mt-3 mb-2 ml-6 list-decimal space-y-2 text-sm text-muted marker:text-accent">
+              {headings.map(heading => (
+                <li key={heading.id} className={heading.depth > 2 ? 'ml-5' : ''}>
+                  <a href={`#${heading.id}`} className="hover:text-heading hover:underline">{heading.text}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        </details>
+      )}
+      <article aria-label={post.title}>
+        <BlogMarkdown content={post.content} headings={headings} />
+      </article>
 
       {relatedPosts.length > 0 && (
         <section aria-labelledby="more-writing" className="mt-[60px] mb-[34px] border-t border-line pt-[23px]">

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import remarkGfm from 'remark-gfm'
 import { MarkdownPre } from '../shared/code-block'
 
-export type BlogHeading = { depth: number; id: string; text: string }
+export type BlogHeading = { depth: number; id: string; text: string; line: number }
 
 function plainText(value: string) {
   return value
@@ -28,12 +28,12 @@ export function getBlogHeadings(markdown: string): BlogHeading[] {
   const headings: BlogHeading[] = []
   let fence: { marker: '`' | '~'; length: number } | undefined
 
-  const addHeading = (depth: number, rawText: string) => {
+  const addHeading = (depth: number, rawText: string, line: number) => {
     const text = plainText(rawText)
     const base = headingSlug(text)
     const count = counts.get(base) ?? 0
     counts.set(base, count + 1)
-    headings.push({ depth, text, id: count ? `${base}-${count}` : base })
+    headings.push({ depth, text, line, id: count ? `${base}-${count}` : base })
   }
 
   const lines = markdown.split(/\r?\n/)
@@ -64,7 +64,7 @@ export function getBlogHeadings(markdown: string): BlogHeading[] {
     const atx = /^ {0,3}(#{1,6})(?:[ \t]+(.*)|[ \t]*)$/.exec(line)
     if (atx) {
       const text = (atx[2] ?? '').replace(/[ \t]+#+[ \t]*$/, '').trim()
-      addHeading(atx[1].length, text)
+      addHeading(atx[1].length, text, index + 1)
       continue
     }
 
@@ -77,7 +77,7 @@ export function getBlogHeadings(markdown: string): BlogHeading[] {
       /^ {0,3}#{1,6}(?:[ \t]|$)/.test(previousLine) ||
       /^(?:#{1,6}[ \t]|>|[-+*][ \t]|\d+[.)][ \t]|`{3,}|~{3,}|<|(?:[-*_]\s*){3,})/.test(previous)
     ) continue
-    addHeading(setext[1][0] === '=' ? 1 : 2, previous)
+    addHeading(setext[1][0] === '=' ? 1 : 2, previous, index)
   }
 
   return headings
@@ -85,16 +85,17 @@ export function getBlogHeadings(markdown: string): BlogHeading[] {
 
 // Typesetting follows shadcn/typeset's theme-aware size, leading, and flow approach.
 // Reference: https://ui.shadcn.com/docs/typeset
-export function BlogMarkdown({ content }: { content: string }) {
-  const headings = getBlogHeadings(content)
-  let headingIndex = 0
+export function BlogMarkdown({ content, headings }: { content: string; headings: BlogHeading[] }) {
+  const ids = new Map(headings.map(({ line, id }) => [line, id]))
+  const heading = (Tag: 'h2' | 'h3' | 'h4' | 'h5' | 'h6'): Components['h2'] =>
+    ({ children, node }) => <Tag id={ids.get(node?.position?.start.line ?? 0)}>{children}</Tag>
   const components: Components = {
-    h1: ({ children }) => <h2 id={headings[headingIndex++]?.id}>{children}</h2>,
-    h2: ({ children }) => <h2 id={headings[headingIndex++]?.id}>{children}</h2>,
-    h3: ({ children }) => <h3 id={headings[headingIndex++]?.id}>{children}</h3>,
-    h4: ({ children }) => <h4 id={headings[headingIndex++]?.id}>{children}</h4>,
-    h5: ({ children }) => <h5 id={headings[headingIndex++]?.id}>{children}</h5>,
-    h6: ({ children }) => <h6 id={headings[headingIndex++]?.id}>{children}</h6>,
+    h1: heading('h2'),
+    h2: heading('h2'),
+    h3: heading('h3'),
+    h4: heading('h4'),
+    h5: heading('h5'),
+    h6: heading('h6'),
     pre: MarkdownPre,
     blockquote: ({ children }) => <blockquote>{children}</blockquote>,
     table: ({ children }) => <div className="my-[24px] overflow-x-auto"><table>{children}</table></div>,
@@ -106,7 +107,7 @@ export function BlogMarkdown({ content }: { content: string }) {
   }
 
   return (
-    <div className="blog-prose border-t border-line pt-[3px] text-[15px] leading-[1.9] text-foreground
+    <div className="blog-prose max-w-[650px] border-t border-line pt-6 text-[16px] leading-[1.8] text-foreground [overflow-wrap:anywhere]
       [&_h2]:mt-[42px] [&_h2]:mb-[14px] [&_h2]:scroll-mt-[32px] [&_h2]:font-heading [&_h2]:text-[23px] [&_h2]:font-bold [&_h2]:leading-[1.4] [&_h2]:tracking-[-.04em] [&_h2]:text-heading
       [&_h3]:mt-[32px] [&_h3]:mb-[11px] [&_h3]:scroll-mt-[32px] [&_h3]:font-heading [&_h3]:text-[18px] [&_h3]:font-bold [&_h3]:tracking-[-.03em] [&_h3]:text-heading
       [&_h4]:mt-[26px] [&_h4]:mb-[9px] [&_h4]:font-heading [&_h4]:text-[15px] [&_h4]:font-bold [&_h4]:text-heading

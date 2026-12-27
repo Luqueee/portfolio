@@ -15,6 +15,8 @@ Ask a coding agent to show a validation error under a field in KenaBot’s dashb
 {error && <p role="alert">{error}</p>}
 ```
 
+> *Valid JSX. Wrong place for the alert.*
+
 It compiles. The error appears. Our architecture check fails.
 
 We put that exact `role="alert"` in a shared component. We want the agent to use it, even if the nearest form in the repo shows a different way to do it.
@@ -89,6 +91,8 @@ for (const [id, count] of baseline) {
   if (count > (current.get(id) ?? 0)) reportStale(id)
 }
 ```
+
+> *The second loop stops old mistakes from coming back.*
 
 Suppose the agent fixes an old import in one file and copies the same pattern into another. The total hasn't changed. The new file still fails because its violation wasn't in the baseline.
 

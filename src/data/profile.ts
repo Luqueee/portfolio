@@ -2,6 +2,9 @@ export const email = 'luqueee_@outlook.es'
 
 export const technologies = {
   React: 'react_dark.svg',
+  'React Router': 'reactrouter.svg',
+  Linux: 'linux.svg',
+  Grafana: 'grafana.svg',
   TypeScript: 'typescript.svg',
   'Node.js': 'nodejs.svg',
   Python: 'python.svg',
@@ -14,25 +17,31 @@ export const technologies = {
 
 export type Technology = keyof typeof technologies
 
-export const everydayTechnologies = [
-  'TypeScript', 'React', 'Node.js', 'Python', 'Go', 'MongoDB', 'PostgreSQL', 'Docker', 'Redis',
-] as const satisfies readonly Technology[]
+export const everydayTechnologies = {
+  Frontend: ['React', 'TypeScript', 'React Router'],
+  Backend: ['Go', 'Python', 'Node.js'],
+  Data: ['PostgreSQL', 'MongoDB', 'Redis'],
+  Infrastructure: ['Docker', 'Linux', 'Grafana'],
+} as const satisfies Record<string, readonly Technology[]>
 
 export const experience = [
-  {
-    name: 'Kenabot',
-    href: 'https://kena.bot',
-    role: 'Fullstack & infrastructure',
-    period: '2+ years',
-    description: 'Building the frontend, backend and infrastructure behind a multipurpose Discord bot.',
-    story: '/experience/kenabot',
-  },
   {
     name: 'NaN-tic',
     href: 'https://www.nan-tic.com/es',
     role: 'Internship',
-    description: 'An open-source ERP company specializing in Tryton.',
+    period: 'Since March 2026',
+    description: 'I build and adapt Tryton ERP modules in Python. I also tested how a local language model handled real ERP tasks on a single GPU.',
     story: '/projects/qwen-a10',
+    storyLabel: 'The single-GPU experiment',
+  },
+  {
+    name: 'KenaBot',
+    href: 'https://kena.bot',
+    role: 'Fullstack & infrastructure',
+    period: '2+ years',
+    description: 'I design the React dashboard and build the backend services behind it, including the gateway that connects modules to the bot.',
+    story: '/experience/kenabot',
+    storyLabel: 'Inside KenaBot',
   },
 ] as const
 
