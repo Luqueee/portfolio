@@ -1,44 +1,156 @@
 ---
 title: Diagnose a failed run
-description: Diagnose test failures involving configuration, service startup, HTTP validation, artifact drift, isolation and cleanup.
+description: Find the cause of a failed tinfra run from the error text it printed.
 group: Reference
-order: 15
+order: 150
 ---
 
-Start from the project directory and narrow the failure to one test:
+Narrow the failure to one file and add the stack:
 
-```sh
-tinfra --verbose test path/to/file.test.ts
+```sh title="Terminal"
+npx tinfra --verbose test path/to/file.test.ts
 ```
 
-Read the first failure and any cleanup failure separately: a cleanup error can be important without being the cause of the test failure. Redact environment values, request headers and application logs before sharing output.
+Read the first error and any cleanup error separately: a cleanup error matters, but it may not be why the test failed. Remove environment values, request headers and application logs before you share output.
 
-## Configuration and runners
+## Configuration and runner
 
-- **No outputs or runner context.** Use `tinfra test` instead of starting Vitest directly. Default-export the project, import the runner in the test file and match the CLI runner to the adapter.
-- **A callback cannot see a binding.** Check its `needs`, spelling, the selected project and `--only`. A service reading a database URL does not inject the database into every test.
-- **A cycle prevents startup.** Trace `ref` edges back to the first repeated binding. Move shared inputs into a separate dependency rather than adding a delay.
+### Cannot resolve entry module tinfra.config.ts
 
-## Startup and readiness
+There is no `tinfra.config.ts` in the current directory. Change to the directory that has it, or create one with [`tinfra add`](/docs/tinfra/reference/cli#add).
 
-First distinguish a process exiting from a process that never becomes ready. If it exits, inspect the command, working directory, required environment and application logs. If it stays up but times out, check whether it listens on the allocated port and whether the health path responds without login. A running container is not proof of readiness.
+### Failed to resolve "tinfra"
 
-For Docker, check `docker info`, image availability and, for Compose, `docker compose version`. For SSH, verify the host alias and remote Docker access from the same user account as the test. A remote container cannot reach a laptop service at its own `localhost`.
+The full message says `This package is ESM only but it was tried to load by require`. The package that holds `tinfra.config.ts` is not an ES module. Run `npm pkg set type=module` and run the test again.
 
-## Unexpected responses
+### config must export or return an object
 
-Check the actual status, content type and body against the selected operation. Use `result` for a declared negative response. An undeclared status or a malformed body is a different failure: correct the service or the contract rather than casting the response. For gRPC check the method descriptor, endpoint, transport credentials and deadline.
+`tinfra.config.ts` has no default export. Export the project with `export default`.
 
-## Drift and isolation
+### Cannot find package 'vitest'
 
-Recreate the same source inputs, migrations and generation options before comparing outputs. Review changed operations, status codes and column types before updating generated files. For SSR, a saved observation is evidence of a particular run; a stale fixture is not proof that a page is still reachable.
+The path in the message points into an npm or Bun cache. With 0.6.1, the command downloads `@tinfra/cli` into that cache, where it cannot see your `vitest`. Install both in the project, then run again:
 
-If a test passes alone but fails in a suite, inspect shared session values, database isolation and hard-coded ports. Make mutable values test-scoped, or allocate unique keys and dispose of them. Session values are not singletons across worker processes. A borrowed database is never a safe place for destructive cleanup by default; identify what the test owns before deleting anything.
+```sh title="Terminal"
+npm install --save-dev @tinfra/cli@0.6.1 vitest@5
+```
 
-## CI checklist
+The `node:test` runner does not need this.
 
-1. Pin the runtime and install from the lockfile. Build the checkout before invoking the local CLI.
-2. Provision only the required tools, such as a browser or a Docker daemon. Use isolated services and test credentials.
-3. Run the applicable `generate`, `compose` or `introspect` command with `--check`, using the same inputs as development.
-4. Run `tinfra test` with the intended runner. Preserve failure diagnostics even if cleanup also fails.
-5. After an interrupted run, identify orphaned resources before using [clean](/docs/tinfra/reference/cli#clean-up). Handle remotely owned containers on their own host.
+### Run these tests with tinfra test: it acquires the project resources
+
+You started the test file with `vitest` or another runner directly. Use `npx tinfra test`, with `--runner=node:test` or `--runner=bun:test` to match the adapter.
+
+### Bun is required to run tests with --runner=bun:test
+
+No `bun` is on `PATH`. Install Bun, or use `--runner=vitest` or `--runner=node:test`.
+
+### Unknown option
+
+`Unknown option --x` or a bare `Usage: tinfra …` means the command does not accept that argument. Compare it with the [CLI reference](/docs/tinfra/reference/cli).
+
+## Bindings
+
+### Unknown binding
+
+`Unknown binding "api"` means no binding has that name. Check the spelling in `needs` and `--only`, and which `tinfra.config.ts` you loaded.
+
+### The host did not acquire
+
+The message is `The host did not acquire: <names>; add them to its names`. A test needs a binding that `--only` left out. Add the names to `--only`, or run only the files that don't need them.
+
+### Resource dependency cycle
+
+`Resource dependency cycle: a -> b -> a` shows the loop of `ref` edges. Move what both need into a separate binding. A delay does not fix it.
+
+### A callback does not receive a binding
+
+A test gets only what it lists in `needs`. A service that reads a database URL does not give the database to the test.
+
+## Startup
+
+First tell a process that exits from one that never becomes ready. A running container is not proof of readiness.
+
+### Missing executables
+
+The lines below it name the binding and the program. Install it, or fix the service's `PATH`. [`tinfra doctor`](/docs/tinfra/reference/cli#doctor) runs the same check without starting anything.
+
+### Service exited
+
+`Resource api failed during ready` followed by `caused by: Service exited (code 1, signal null)`: the process ended. Its own output is printed above the error. Check the command, working directory and required environment.
+
+### was not ready within
+
+`"api" was not ready within 2000 ms (…)`: the process is running but the readiness check never passed. The end of the line says which part:
+
+| Text | Check |
+|---|---|
+| `(last: tcp ECONNREFUSED)` | Does it listen on the port Tinfra gave it, such as `PORT: '{port}'`? |
+| `(last: http /nope returned 404)` | Is the health path right, and does it answer without login? |
+| `(http: no ready marker)` | The service has no `port` setting and never printed `TINFRA_READY <url>` |
+
+Raise `ready.timeoutMs` only if the service is slow to start.
+
+### Could not start the container reaper
+
+Docker is not reachable. The last `caused by:` line says why, for example `failed to connect to the docker API at unix:///…`. Check `docker info`. For Compose, check `docker compose version`; also check the image is available.
+
+### No container platform is available
+
+A `container`, database or cache resource is declared without the Docker plugin. Add it with `tinfra.use(docker())`.
+
+For SSH workspaces, check the host alias and remote Docker access as the same user that runs the test. A remote container cannot reach a service on your laptop at its own `localhost`.
+
+## Responses
+
+### HTTP request failed with status
+
+An `HttpStatusError`: `client.call` got a status that is not success. To assert a declared failure, use `client.result`.
+
+### HTTP response did not match its declared schema
+
+An `HttpValidationError`. Compare status, content type and body with the operation in the contract. Fix the service or the contract; don't cast the response. `HTTP response was not valid JSON` is the same check one step earlier.
+
+For gRPC, check the method descriptor, endpoint, transport credentials and deadline.
+
+## Generated files
+
+### Generated files are out of date
+
+`tinfra generate --check` or `tinfra test` found files that differ from their source; `test` says `missing or out of date`. Run `tinfra generate`, review the diff, commit. Compare with the same source inputs and options as before.
+
+### is out of date. Run tinfra introspect
+
+The database catalog differs from `.tinfra/<name>/schema.ts`. Check which migrations ran, then run `tinfra introspect <name>` and review the column types.
+
+### Refusing to overwrite
+
+`Refusing to overwrite docs/api.json: it was not generated by tinfra`: a handwritten or edited file sits where a generated one goes. Move it, or change the output path.
+
+### Expected one mounted POST
+
+The Express source defaults to `method: 'POST'`. Set the route's method in `operation`. See [Generate a contract](/docs/tinfra/guides/generation#declare-the-source).
+
+For server-rendered pages, a saved observation is evidence of one run. A stale fixture does not prove a page is still reachable.
+
+## After the tests
+
+### was expected to be used during the session
+
+A binding with `expect` was never used, usually because the redirect to a simulator stopped working. See [Fail the run when a simulator was not used](/docs/tinfra/guides/projects#optional-fail-the-run-when-a-simulator-was-not-used).
+
+### No container platform is registered
+
+`tinfra clean` needs `tinfra.use(docker())` in the project. For leftover containers on a remote host, run cleanup on that host.
+
+### A test passes alone but fails in the suite
+
+Look for shared session values, a database without isolation and hard-coded ports. Make mutable values `test`-scoped, or allocate unique keys and dispose of them. Session values are not singletons across worker processes. A borrowed database is never a safe place for destructive cleanup: identify what the test owns before you delete anything.
+
+## Reproduce a CI failure
+
+1. Pin the runtime and install from the lockfile. In a Tinfra checkout, build before you run the CLI.
+2. Provide only what the tests need, such as a browser or a Docker daemon, with isolated services and test credentials.
+3. Run `generate`, `compose` or `introspect` with `--check` and the same inputs as in development.
+4. Run `tinfra test` with the same runner, and keep the diagnostics even if cleanup also fails. [`--logs`](/docs/tinfra/reference/cli#test) saves them.
+5. After an interrupted run, identify leftover resources before you run [`tinfra clean`](/docs/tinfra/reference/cli#clean).

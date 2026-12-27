@@ -1,76 +1,188 @@
 ---
 title: Generate a contract
-description: Generate typed contracts from service sources or imported formats, review the artifacts and check them for drift.
+description: Generate a typed client from a service's source or from an OpenAPI or protobuf file, and check it for drift.
 group: Guides
-order: 9
+order: 90
 ---
 
-Generate artifacts when you want a typed contract from a supported source rather than maintaining the same description by hand. A source tells Tinfra where to discover the contract; generation writes files derived from it. You can instead use a [manual contract or a raw HTTP client](/docs/tinfra/guides/http-contracts) without generation.
+Generate a contract when you don't want to [write one by hand](/docs/tinfra/guides/http-contracts#declare-a-contract). A `source` tells Tinfra where to read it from. This page uses an Express handler; the service does not have to be running.
 
-Review and commit the generated contract and OpenAPI document, but not `.tinfra/*/source-*.json` discovery caches. Tinfra refuses to replace handwritten files at generated contract and OpenAPI paths.
+## Before you start
 
-## Generate from a service source
+You need Node.js 24. No Docker. In an empty directory:
 
-Export a project from `tinfra.config.ts`. This source inspects an Express entry point and selects an operation; it does not depend on a running service to generate the contract.
+```sh title="Terminal"
+npm init -y
+npm pkg set type=module
+npm install --save-dev tinfra@0.6.1 @tinfra/cli@0.6.1 vitest@5
+npm install express
+```
+
+## Declare the source
+
+The Express source reads one operation. It needs a handler that returns `res.json(…)`, or `res.status(…).json(…)`, with an object literal. An array, or a value Tinfra cannot prove, stops generation.
+
+```ts title="server.ts"
+import express from 'express';
+
+const app = express();
+
+app.get('/items', (_req, res) => {
+  return res.json({ id: '1', name: 'Keyboard' });
+});
+
+const server = app.listen(Number(process.env.PORT), '127.0.0.1');
+export { server };
+```
 
 ```ts title="tinfra.config.ts"
-import { tinfra, service } from 'tinfra';
+import { service, tinfra } from 'tinfra';
 
 export default tinfra.bind(
   'api',
   service({
-    command: ['node', 'server.js'],
-    ready: { type: 'http', path: '/health' },
+    command: ['node', 'server.ts'],
+    env: { PORT: '{port}' },
+    ready: { type: 'tcp' },
   }),
   {
     source: {
       kind: 'express',
       root: '.',
       entry: 'server.ts',
-      operation: { id: 'list', path: '/items' },
+      operation: { id: 'list', method: 'GET', path: '/items' },
     },
     openapi: 'docs/api.json',
   },
 );
 ```
 
-```sh
-tinfra generate api
-tinfra generate api --check
-tinfra test
+`method` defaults to `POST`. Leave it out for a `GET` route and you get `Expected one mounted POST /items, found 0`. `openapi` is optional and only works with a `source`.
+
+## Generate the files
+
+```sh title="Terminal"
+npx tinfra generate api
 ```
 
-Generation writes `.tinfra/api/contract.ts` and the requested OpenAPI document. Import the generated `contract` and pass it in the binding alongside `source` to provide a typed client to tests. The test still decides what behavior to assert.
+```text title="Output"
+[success] Generated .tinfra/api/contract.ts, docs/api.json
+```
 
-`--check` reports missing or stale outputs without writing; if it fails, regenerate and review the changes before committing them. `tinfra test` checks local generated artifacts before acquiring resources, while `tinfra test --generate` runs the project plan first. OpenAPI output requires a source. The [HTTP example](https://github.com/Luqueee/tinfra/tree/main/examples/http) shows a manually declared contract as an alternative; [Go checkout](https://github.com/Luqueee/tinfra/tree/main/examples/go-checkout) demonstrates a source-backed service.
+Commit both files after you review them. Don't commit `.tinfra/*/source-*.json`, which are discovery caches. Tinfra does not overwrite a handwritten file at these paths.
 
-`tinfra generate [name] [--type web] [--output <path>] [--check]` also plans configured local resource and importer generators, including Compose.
+## Use the generated client
 
-Set a project-wide output root with `Object.assign(project, { output: 'generated' })`; `--output` overrides it for generation, checks and clients under `tinfra test`. Direct sessions use the project setting. With neither setting, existing generator paths remain unchanged. `tinfra compose <name> <file>... [--output <path>] [--check]` generates a Compose outline without loading the project or starting containers. Database introspection is separate and explicit: `tinfra introspect <name> [--check]` is not part of offline project generation.
+Add the import and the `contract` line to the binding, keeping `source`:
 
-## Import existing formats
+```ts title="tinfra.config.ts" {2,12}
+import { service, tinfra } from 'tinfra';
+import { contract } from './.tinfra/api/contract';
 
-`tinfra` imports OpenAPI and compiled protobuf descriptor sets into portable contracts. Roots bound the files the import may read; provide directories appropriate to your project. RPC `methods` optionally selects method names.
+export default tinfra.bind(
+  'api',
+  service({
+    command: ['node', 'server.ts'],
+    env: { PORT: '{port}' },
+    ready: { type: 'tcp' },
+  }),
+  {
+    contract,
+    source: {
+      kind: 'express',
+      root: '.',
+      entry: 'server.ts',
+      operation: { id: 'list', method: 'GET', path: '/items' },
+    },
+    openapi: 'docs/api.json',
+  },
+);
+```
 
-```ts
+A generated client has one method per operation ID and returns the status, the data and the raw response. It has no `call`.
+
+```ts title="items.test.ts"
+import { expect } from 'vitest';
+import { vitest } from 'tinfra/vitest';
+import t from './tinfra.config';
+
+const test = t.test(vitest);
+
+test('returns the item', { needs: ['api'] }, async ({ api }) => {
+  const response = await api.client.list();
+  expect(response.data).toEqual({ id: '1', name: 'Keyboard' });
+});
+```
+
+```sh title="Terminal"
+npx tinfra test
+```
+
+```text title="Output"
+[start] Starting resources
+[success] Ready: api
+…
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+```
+
+## Check for drift
+
+`--check` compares the files with what the source produces now and writes nothing. Run it in CI.
+
+```sh title="Terminal"
+npx tinfra generate api --check
+```
+
+```text title="Output"
+[success] Up to date: api
+```
+
+Add a property such as `stock: 3` to the response in `server.ts` and it exits with status 1:
+
+```text title="Output"
+[error] Generated files are out of date: .tinfra/api/contract.ts, docs/api.json. Run tinfra generate.
+```
+
+`tinfra test` also checks local generated files before it starts anything. Run `npx tinfra generate api` and review the diff, or use `tinfra test --generate` to generate first. An offline check does not certify observed web evidence.
+
+## Optional: change where files go
+
+`Object.assign(project, { output: 'generated' })` sets an output root for the whole project; `--output` overrides it for `generate`, for checks and for clients under `tinfra test`. Sessions you open from code use the project setting. With neither, each generator keeps its default path. `tinfra generate` also runs the generators of local resources and importers, such as [Compose](/docs/tinfra/reference/cli#compose). Database schemas are separate: [`tinfra introspect`](/docs/tinfra/reference/cli#introspect).
+
+## Import an OpenAPI or protobuf file
+
+`importOpenApi` and `importDescriptorSet` turn a file into a portable contract. `roots` limits which files the import may read. `methods` optionally selects RPC methods.
+
+```ts title="imports.ts"
 import { importDescriptorSet, importOpenApi } from 'tinfra';
 
 const httpContract = await importOpenApi('./api/openapi.json', { roots: ['./api'] });
 const rpcContract = await importDescriptorSet('./proto/service.pb', {
   roots: ['./proto'],
-  // methods: ['example.v1.Example.Get'],
+  methods: ['example.v1.Example.Get'],
 });
 ```
 
-`service.pb` is a compiled descriptor set, not a `.proto` source file. Include its imported descriptors when producing it. If an import cannot resolve a reference, check both the descriptor contents and the permitted roots.
+`service.pb` is a compiled descriptor set, not a `.proto` file. Build it with the files it imports, for example `protoc --include_imports --descriptor_set_out=proto/service.pb`. If a reference does not resolve, check the descriptor contents and the roots.
 
-For standalone generation, `tinfra` exposes `generateClient(httpContract)`, `generateOpenApi(httpContract, title)`, and `generateClients(rpcContract, descriptorBytes)`. The last takes the bytes of the same descriptor set. `generateClients` binds unary, server-, client- and bidirectional-streaming methods and returns an artifact plan; `writeArtifacts(plan, directory)` writes it and `checkArtifacts(plan, directory)` returns drift without writing. `planArtifacts` plans paths and validates ownership by default; `writeNewArtifacts` only publishes into a destination that does not exist. Keep generated files under ownership management rather than editing them by hand.
+From code, these functions write the clients:
 
-For web models, declare a JSON web source or use consent-based browser observation. `tinfra discover-web` reports static route evidence without changing a contract; see [browser testing](/docs/tinfra/guides/browser) for the review and observation workflow. Static and observed evidence does not automatically become a declared expectation.
+| Function | Does |
+|---|---|
+| `generateClient(httpContract)` | Plans an HTTP client |
+| `generateOpenApi(httpContract, title)` | Produces an OpenAPI document |
+| `generateClients(rpcContract, descriptorBytes)` | Plans clients for unary and server-, client- and bidirectional-streaming methods, from the same descriptor bytes |
+| `writeArtifacts(plan, directory)` | Writes the plan |
+| `checkArtifacts(plan, directory)` | Returns drift without writing |
+| `planArtifacts` | Plans paths and validates ownership |
+| `writeNewArtifacts` | Writes only into a destination that does not exist |
 
-## Troubleshooting and extensions
+`generateProjects`, `checkProjects`, `testProjects` and `cleanProjects` run the project workflows from code and return results instead of setting the exit code.
 
-- A failed check means an output is missing or differs. Regenerate locally, review the changes and commit the intended artifacts; do not silently overwrite handwritten or edited files.
-- An import failure can indicate an input outside the allowed roots, an unresolved reference or an unsupported schema. Check the source and importer diagnostics rather than treating a partial contract as complete.
-- A source adapter can be supplied through the project's `adapters` array using `defineSourceAdapter` from `tinfra`. It validates input, discovers a contract and fingerprints dependencies; returning `undefined` from fingerprinting disables caching. Built-in kinds cannot be overridden. Fiber and Gin discovery on a cache miss requires Go 1.25, including with a prebuilt helper.
-- Programmatic project workflows are available from `tinfra` as `generateProjects`, `checkProjects`, `testProjects` and `cleanProjects`; they return results rather than setting the process exit code.
+## Other sources
+
+- A failed import can mean a file outside `roots`, an unresolved reference or an unsupported schema. Read the importer's message; a partial contract is not a complete one.
+- You can add a source kind with `defineSourceAdapter`, passed in the project's `adapters` array. It validates input, discovers a contract and fingerprints dependencies. Returning `undefined` from the fingerprint disables caching. Built-in kinds cannot be overridden.
+- Fiber and Gin discovery on a cache miss needs Go 1.25, also with a prebuilt helper.
+- For web pages, `tinfra discover-web` reports route evidence without changing a contract. See [browser testing](/docs/tinfra/guides/browser) for review and observation; static and observed evidence does not become a declared expectation on its own.

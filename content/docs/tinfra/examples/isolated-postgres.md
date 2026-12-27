@@ -1,19 +1,46 @@
 ---
 title: A PostgreSQL database per test
-description: Copy a migrated PostgreSQL template for each test, so writes stay isolated without row-by-row cleanup.
+description: Run two tests that write to the same table without seeing each other's rows, then remove the isolation and watch one fail.
 group: Examples
-order: 13
+order: 130
 ---
 
-One test inserts a user. Another expects an empty table. Both should pass in either order, even if neither test deletes a row.
+One test inserts a user. Another expects an empty table. Both pass in either order, and neither deletes a row.
 
-## Run the database example
+## Before you start
 
-Start Docker and use the [source checkout](/docs/tinfra/first-test) with dependencies installed. From the repository root, run `bun run example:database`. Use a disposable checkout: the script removes the example’s `.tinfra` directory when it finishes.
+- Docker running. The first run downloads the PostgreSQL image.
+- Node 24, or 26 or newer, and Bun 1.5.0.
+- A disposable clone, because the script deletes the example's `.tinfra` directory when it ends:
 
-The command reads the database schema, prints the generated types, checks them against the database and runs the tests. In the schema, look for `created_at`. Postgres supplies its default, so the insert below only needs an ID and a name.
+```sh title="Terminal"
+git clone https://github.com/Luqueee/tinfra
+cd tinfra
+bun install --frozen-lockfile
+```
 
-## Follow the write
+## Run the example
+
+The script builds the packages, reads the schema from a migrated database, checks it and runs the tests.
+
+```sh title="Terminal"
+bun run example:database
+```
+
+It prints the generated schema, then:
+
+```text title="Output"
+[success] Ready: db
+…
+ Test Files  2 passed (2)
+      Tests  4 passed (4)
+```
+
+In the schema, `users.created_at` has `"default": true`. PostgreSQL fills it, so the test below inserts only an ID and a name.
+
+## Read the two tests
+
+Both ask for `db`, in `examples/database/isolation.test.ts`:
 
 ```ts title="isolation.test.ts"
 import { expect } from 'vitest';
@@ -22,7 +49,6 @@ import t from './tinfra.config';
 
 const test = t.test(vitest);
 
-// Both tests find the migrated `users` table, and neither sees the row of the other.
 test('writes to its own database', { needs: ['db'] }, async ({ db }) => {
   // `created_at` has a database default: it is not passed and comes back in the stored row.
   const ana = await db.client.insert('users', { id: 1, name: 'Ana' });
@@ -33,71 +59,24 @@ test('writes to its own database', { needs: ['db'] }, async ({ db }) => {
 test('does not see the rows of another test', { needs: ['db'] }, async ({ db }) => {
   expect(await db.client.count('users')).toBe(0);
 });
-
-test(
-  'a foreign key is enforced the same way on every database',
-  { needs: ['db'] },
-  async ({ db }) => {
-    await expect(
-      db.client.insert('memberships', { user_id: 99, team: 'core' }),
-    ).rejects.toMatchObject({
-      name: 'ConstraintViolation',
-      kind: 'foreignKey',
-    });
-  },
-);
 ```
 
-```ts title="tinfra.config.ts"
-import { fileURLToPath } from 'node:url';
-import { docker, postgres, tinfra } from 'tinfra';
-import { schema } from './schema';
+The first counts one row and the second counts zero. A third test in the file inserts a membership for a user who does not exist, and PostgreSQL rejects it: the copies keep their foreign keys.
 
-const t = tinfra
-  .use(docker())
-  // `migrate` is your migration command: `tinfra introspect db` runs it on the fresh database
-  // (with DATABASE_URL) before it reads the catalog.
-  .bind(
-    'db',
-    postgres({
-      migrate: [process.execPath, fileURLToPath(new URL('./migrate.ts', import.meta.url))],
-    }),
-    // Every test gets its own copy of the migrated database, removed when the test ends; the copy of a failed test is kept.
-    { schema, isolate: 'test', keep: 'on-failure' },
-  );
+## Share the database and watch it fail
 
-export default t;
+In `examples/database/tinfra.config.ts`, change `isolate: 'test'` to `isolate: 'suite'`, so the tests of one file share a copy. Run the script again.
+
+```text title="Output"
+ FAIL  isolation.test.ts > does not see the rows of another test
+AssertionError: expected 1 to be +0 // Object.is equality
+…
+      Tests  1 failed | 3 passed (4)
+…
+[warn] Kept after failed tests:
+  postgres://postgres:tinfra@127.0.0.1:33196/tinfra_a8457b0252de43a3_a312200372c9
 ```
 
-```ts title="migrate.ts"
-// Stands for your migration tool (Prisma, Drizzle, a SQL runner): it receives the database in DATABASE_URL.
-import { Client } from 'pg';
+The second test now sees Ana. In a terminal, Tinfra waits so you can connect to the kept database: press Enter to finish. Restore `isolate: 'test'` and all four tests pass.
 
-const client = new Client({ connectionString: process.env['DATABASE_URL'] });
-await client.connect();
-await client.query(`
-  CREATE TABLE IF NOT EXISTS users (
-    id integer PRIMARY KEY,
-    name text NOT NULL,
-    bio text,
-    created_at timestamptz NOT NULL DEFAULT now()
-  );
-  CREATE TABLE IF NOT EXISTS memberships (
-    user_id integer NOT NULL REFERENCES users (id),
-    team text NOT NULL,
-    active boolean NOT NULL DEFAULT true,
-    PRIMARY KEY (user_id, team)
-  );
-`);
-await client.end();
-```
-
-Compare the two calls to `count('users')`. The test that inserted Ana sees one row. The other sees zero. Neither assertion relies on which test ran first.
-
-## Find the isolation boundary
-
-Switch to `tinfra.config.ts` and find `isolate: 'test'`. Tinfra runs the migration on a template database and copies it for each test. The tests share the schema, including the foreign key on `memberships`, but each writes to its own copy.
-
-The third test tries to create a membership for a user who doesn’t exist. Postgres rejects it. A fresh database still enforces the same constraints.
-
-[Compare the database and cache isolation options](/docs/tinfra/guides/storage) or [read the complete project on GitHub](https://github.com/Luqueee/tinfra/tree/main/examples/database).
+To set this up in your own project, follow [Test a PostgreSQL or MySQL database](/docs/tinfra/guides/storage).

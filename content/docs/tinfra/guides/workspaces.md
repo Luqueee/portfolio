@@ -2,10 +2,22 @@
 title: Run in a workspace
 description: Run HTTP services for tests in Nestlet machines, Microsandbox microVMs or a remote Docker host over SSH.
 group: Guides
-order: 10
+order: 100
 ---
 
-Use `@tinfra/workspaces` when a test needs an HTTP service running in a Nestlet workspace or on a remote Docker host. Install it alongside `tinfra` and prepare the runtime before running the test. Project loading and planning start nothing; a session opens one runtime connection, shares it among that session's workspaces, and releases workspaces and the connection at the end. Tinfra waits for an HTTP 2xx response before publishing the resource's `url`; your test can then make its own assertions against the service.
+`@tinfra/workspaces` runs the HTTP service under test somewhere other than your process tree. Pick one runtime:
+
+| Runtime | Runs the service in | Needs |
+|---|---|---|
+| [`nestlet`](#nestlet) | A Nestlet machine | A prepared Nestlet host and images |
+| [`sshDocker`](#ssh-and-docker) | A container on a remote Docker host | Key-based SSH access |
+| [`microsandbox`](#local-microvms) | A microVM on this machine | Hardware virtualization |
+
+```sh title="Terminal"
+npm install -D tinfra@0.6.1 @tinfra/cli@0.6.1 @tinfra/workspaces@0.6.1 vitest@5
+```
+
+Loading the project starts nothing. A session opens one runtime connection, shares it between its workspaces and closes it at the end. Tinfra waits for an HTTP 2xx response before it publishes the `url`.
 
 ## Nestlet
 
@@ -34,7 +46,6 @@ Create a trusted JSON input with absolute paths:
 ```
 
 ```ts title="tinfra.config.ts"
-// tinfra.config.ts
 import { tinfra } from 'tinfra';
 import { nestlet, workspaces } from '@tinfra/workspaces';
 
@@ -54,7 +65,7 @@ export default tinfra.bind(
 
 Use key-based SSH access that works without prompts and ensure the remote user can run Docker and pull the image. SSH aliases, users and jump hosts in your SSH configuration work normally.
 
-```ts
+```ts title="tinfra.config.ts"
 import { tinfra } from 'tinfra';
 import { sshDocker, workspaces } from '@tinfra/workspaces';
 
@@ -74,7 +85,7 @@ The workspace spec accepts `image`, `port`, optional `command` and `env`; `sshDo
 
 `microsandbox()` runs the service in a Microsandbox microVM on this machine. Install `microsandbox` 0.8.7 alongside `tinfra` and use a host with hardware virtualization (`/dev/kvm` on Linux); there is no fallback to Docker or a local process.
 
-```ts
+```ts title="tinfra.config.ts"
 import { tinfra } from 'tinfra';
 import { microsandbox, workspaces } from '@tinfra/workspaces';
 
@@ -87,9 +98,11 @@ export default tinfra.bind(
 
 The spec accepts `image`, `port`, optional `command`, `env`, `cpus` and `memoryMiB`. The guest port is mapped to a free host loopback port and the URL is `http://127.0.0.1:<port>`. Each microVM is named `tinfra-<uuid>`, so leftovers after a crash show in `msb ls`.
 
-## Use and troubleshoot
+## Test the service
 
-```ts
+The test is the same for every runtime:
+
+```ts title="api.test.ts"
 import { expect } from 'vitest';
 import { vitest } from 'tinfra/vitest';
 import t from './tinfra.config';
@@ -100,10 +113,16 @@ test('workspace is healthy', { needs: ['api'] }, async ({ api }) => {
 });
 ```
 
-Run the test with `tinfra test`. If it times out before receiving a URL, check the host prerequisites, image and command, guest/container port, and whether the health path returns 2xx; use `tinfra --verbose test` for startup and cleanup errors.
+```sh title="Terminal"
+npx tinfra test
+```
+
+The run passes once the service answers `/health` with a 2xx status. If it times out before receiving a URL, check the host prerequisites, image and command, guest/container port, and whether the health path returns 2xx; use `tinfra --verbose test` for startup and cleanup errors.
 
 For Nestlet, use a short local `TMPDIR` if Unix socket paths exceed platform limits. If release cannot be confirmed, the client reports the workspace ID and control socket and retains the private host; inspect the workspaces before removing its directory or stopping the host. For SSH, verify noninteractive SSH and remote Docker access. After a crash, inspect remote leftovers with `docker ps -a --filter label=tinfra.workspace=ssh-docker` before removing any container.
 
 A workspace receives no inputs from other Tinfra resources: a remote workspace cannot automatically reach a database started locally. Nestlet mode does not silently fall back to a local process. The example does not recover from a host crash or make untrusted workloads safe.
 
-For another platform, implement `WorkspaceRuntime`: `connect()` returns a session connection, `acquire()` returns a workspace with `ready()` and `release()`, and `close()` closes the connection. `ready()` returns an origin without path, query or credentials: HTTPS for any host, or HTTP only for `127.0.0.1` or `[::1]`. An optional `failed` promise can report a later workspace failure. Check an implementation using `runWorkspaceRuntimeConformance(runtime, { spec })` and register its returned checks with your test framework.
+## Add another runtime
+
+Implement `WorkspaceRuntime`: `connect()` returns a session connection, `acquire()` returns a workspace with `ready()` and `release()`, and `close()` closes the connection. `ready()` returns an origin without path, query or credentials: HTTPS for any host, or HTTP only for `127.0.0.1` or `[::1]`. An optional `failed` promise can report a later workspace failure. Check an implementation using `runWorkspaceRuntimeConformance(runtime, { spec })` and register its returned checks with your test framework.
