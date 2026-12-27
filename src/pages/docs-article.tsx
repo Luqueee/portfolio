@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Github } from 'lucide-react'
-import { Link, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
+import { Link } from '../components/shared/link'
 import type { Components } from 'react-markdown'
 import { BlogMarkdown, getBlogHeadings, type BlogHeading } from '../components/blog/blog-content'
 import { DocsPre } from '../components/docs/code-block'

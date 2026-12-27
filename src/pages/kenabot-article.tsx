@@ -1,6 +1,6 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import ReactMarkdown, { type Components } from 'react-markdown'
-import { Link } from 'react-router'
+import { Link } from '../components/shared/link'
 import { ExternalLink } from '../components/shared/external-link'
 import { BackLink, Eyebrow, Lead, PageContent, PageHeading } from '../components/shared/page'
 import kenabotArticle from '../../content/experience/kenabot.md?raw'

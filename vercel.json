@@ -5,5 +5,44 @@
   "buildCommand": "bun run build",
   "outputDirectory": "dist",
   "trailingSlash": true,
-  "redirects": [{ "source": "/docs{/}?", "destination": "/docs/tinfra/", "permanent": false }]
+  "redirects": [
+    {
+      "source": "/docs{/}?",
+      "destination": "/docs/tinfra/",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.md",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/markdown; charset=utf-8"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)llms-full\\.txt",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    }
+  ]
 }

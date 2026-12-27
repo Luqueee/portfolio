@@ -16,7 +16,7 @@ export function NowPlaying() {
         )}
         <span className="min-w-0">
           <span className="mb-1 block text-[10px] font-bold tracking-[.08em] text-accent uppercase">
-            <img src="https://svgl.app/library/spotify.svg" alt="" aria-hidden="true" width={12} height={12} className="mr-1 inline size-3 align-[-2px]" />
+            <img src="https://svgl.app/library/spotify.svg" alt="" aria-hidden="true" width={12} height={12} loading="lazy" className="mr-1 inline size-3 align-[-2px]" />
             Listening to · Spotify
           </span>
           <span className="block truncate text-[14px] font-semibold text-heading">{track.title}</span>

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link } from './link'
 
 type ContentProps = {
   children: ReactNode

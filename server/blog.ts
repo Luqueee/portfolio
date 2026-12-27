@@ -69,6 +69,27 @@ function parsePost(file: string, source: string): ParsedPost {
   }
 }
 
+// shortcut: WebP and PNG only, the formats a browser screenshot produces; add others when a post uses them.
+function imageSize(data: Buffer) {
+  if (data.toString('latin1', 1, 4) === 'PNG') return { width: data.readUInt32BE(16), height: data.readUInt32BE(20) }
+  if (data.toString('latin1', 8, 12) !== 'WEBP') return
+  const chunk = data.toString('latin1', 12, 16)
+  if (chunk === 'VP8 ') return { width: data.readUInt16LE(26) & 0x3fff, height: data.readUInt16LE(28) & 0x3fff }
+  if (chunk === 'VP8L') {
+    const bits = data.readUInt32LE(21)
+    return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 }
+  }
+  if (chunk === 'VP8X') return { width: data.readUIntLE(24, 3) + 1, height: data.readUIntLE(27, 3) + 1 }
+}
+
+/** Dimensions of the post's local images, so the page does not shift as they load. */
+async function imageSizes(publicDirectory: string, content: string) {
+  const sources = Array.from(content.matchAll(/!\[[^\]]*\]\((\/[^)\s]+)/g), (match) => match[1])
+  return Object.fromEntries(await Promise.all(sources.map(async (source) => (
+    [source, imageSize(await readFile(path.join(publicDirectory, source)))] as const
+  ))))
+}
+
 async function readPosts(contentDirectory: string): Promise<BlogPost[]> {
   let entries
   try {
@@ -89,6 +110,7 @@ async function readPosts(contentDirectory: string): Promise<BlogPost[]> {
     const filePath = path.join(contentDirectory, filename)
     const source = await readFile(filePath, 'utf8')
     const post = parsePost(filename, source)
+    post.images = await imageSizes(path.resolve(contentDirectory, '../../public'), post.content)
     const previousFile = slugs.get(post.slug)
     if (previousFile) fail(filename, `duplicate slug "${post.slug}" also used by ${previousFile}`)
     slugs.set(post.slug, filename)

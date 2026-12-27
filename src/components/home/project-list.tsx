@@ -1,7 +1,7 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { ProjectSketch } from './project-sketch'
 import { ProjectNote } from './project-note'
-import { Link } from 'react-router'
+import { Link } from '../shared/link'
 import { projects } from '../../data/projects'
 import { ExternalLink } from '../shared/external-link'
 
@@ -18,7 +18,7 @@ export function ProjectList({ className, featured = false }: { className?: strin
             <div className="mb-[5px]">
               <h3 className="m-0 inline-block align-middle font-heading text-[23px] font-bold tracking-[-.045em] text-heading">
               <Link to={project.path} viewTransition className="group/story inline-flex items-center gap-[6px] hover:text-accent after:absolute after:inset-0 after:z-[1] after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-accent focus-visible:after:outline-offset-4">
-                {'icon' in project && <img src={project.icon} alt="" width={28} height={28} className={`mr-[3px] size-[28px] shrink-0 object-contain ${project.slug === 'mole' ? 'rounded-[6px] bg-[#090c10] p-[2px]' : ''}`} />}
+                {'icon' in project && <img src={project.icon} alt="" width={28} height={28} loading="lazy" className={`mr-[3px] size-[28px] shrink-0 object-contain ${project.slug === 'mole' ? 'rounded-[6px] bg-[#090c10] p-[2px]' : ''}`} />}
                 {project.name}
               </Link>
               </h3>

@@ -1,6 +1,7 @@
 import ReactMarkdown, { type Components } from 'react-markdown'
-import { Link } from 'react-router'
+import { Link } from '../shared/link'
 import remarkGfm from 'remark-gfm'
+import type { BlogPost } from '../../types/blog-post'
 import { MarkdownPre } from '../shared/code-block'
 
 export type BlogHeading = { depth: number; id: string; text: string; line: number }
@@ -97,7 +98,8 @@ const blogProse = `blog-prose max-w-[650px] border-t border-line pt-6 text-[16px
 
 // Typesetting follows shadcn/typeset's theme-aware size, leading, and flow approach.
 // Reference: https://ui.shadcn.com/docs/typeset
-export function BlogMarkdown({ content, headings, className = blogProse, overrides }: {
+export function BlogMarkdown({ content, headings, images, className = blogProse, overrides }: {
+  images?: BlogPost['images']
   content: string
   headings: BlogHeading[]
   className?: string
@@ -114,6 +116,7 @@ export function BlogMarkdown({ content, headings, className = blogProse, overrid
     h5: heading('h5'),
     h6: heading('h6'),
     pre: MarkdownPre,
+    img: ({ src, alt, title }) => <img src={src} alt={alt ?? ''} title={title} {...(typeof src === 'string' ? images?.[src] : undefined)} loading="lazy" />,
     blockquote: ({ children }) => <blockquote>{children}</blockquote>,
     table: ({ children }) => <div className="my-[24px] overflow-x-auto"><table>{children}</table></div>,
     a: ({ href, children }) => {
