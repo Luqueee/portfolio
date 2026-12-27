@@ -39,7 +39,7 @@ export { server };
 ```ts title="tinfra.config.ts"
 import { service, tinfra } from 'tinfra';
 
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   service({
     command: ['node', 'server.ts'],
@@ -80,7 +80,7 @@ Add the import and the `contract` line to the binding, keeping `source`:
 import { service, tinfra } from 'tinfra';
 import { contract } from './.tinfra/api/contract';
 
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   service({
     command: ['node', 'server.ts'],
@@ -171,7 +171,7 @@ npx buf build proto --as-file-descriptor-set -o proto/service.binpb
 ```ts title="tinfra.config.ts"
 import { service, tinfra } from 'tinfra';
 
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   service({
     command: ['node', 'server.js'],
@@ -192,7 +192,7 @@ This writes `.tinfra/api/client.ts` and the message types beside it. Add `create
 import { service, tinfra } from 'tinfra';
 import { createClient } from './.tinfra/api/client';
 
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   service({
     command: ['node', 'server.js'],

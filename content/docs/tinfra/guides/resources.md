@@ -24,6 +24,7 @@ Register `docker()` before you bind a container. `ref` passes the database URL t
 import { tinfra, ref, service, docker, postgres } from 'tinfra';
 
 export default tinfra
+  .testing({ inferNeeds: true })
   .use(docker())
   .bind('db', postgres({ image: 'postgres:17' }))
   .bind('api', ({ db }) =>
@@ -93,7 +94,7 @@ For an image without a built-in resource, use `container`. PostgreSQL, MySQL, Mo
 ```ts title="tinfra.config.ts"
 import { container, tinfra, docker } from 'tinfra';
 
-export default tinfra.use(docker()).bind(
+export default tinfra.testing({ inferNeeds: true }).use(docker()).bind(
   'web',
   container({
     image: 'nginx:alpine',
@@ -122,6 +123,7 @@ const url = process.env.DATABASE_URL;
 if (!url) throw new Error('Set DATABASE_URL to the database the tests use');
 
 export default tinfra
+  .testing({ inferNeeds: true })
   .bind('db', external({ url }))
   .value('scratch', () => mkdtemp(join(tmpdir(), 'tinfra-')), {
     scope: 'test',
@@ -156,7 +158,7 @@ services:
 ```ts title="tinfra.config.ts"
 import { compose, tinfra } from 'tinfra';
 
-export default tinfra.use(compose('./compose.yaml', { name: 'stack' }));
+export default tinfra.testing({ inferNeeds: true }).use(compose('./compose.yaml', { name: 'stack' }));
 ```
 
 Generate the service types, then check them without writing:

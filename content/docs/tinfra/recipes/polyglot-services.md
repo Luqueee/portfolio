@@ -47,6 +47,7 @@ import { fileURLToPath } from 'node:url';
 import { ref, service, tinfra } from 'tinfra';
 
 export default tinfra
+  .testing({ inferNeeds: true })
   .bind('api', service({
     cwd: fileURLToPath(new URL('./api/', import.meta.url)),
     command: ['go', 'run', '.'],

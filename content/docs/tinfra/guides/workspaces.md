@@ -52,7 +52,7 @@ import { tinfra } from 'tinfra';
 import { nestlet, workspaces } from '@tinfra/workspaces';
 
 const sandbox = workspaces(nestlet('/fixtures/input.json'));
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   sandbox(
     {
@@ -75,7 +75,7 @@ import { tinfra } from 'tinfra';
 import { sshDocker, workspaces } from '@tinfra/workspaces';
 
 const remote = workspaces(sshDocker('tinfra@lab'));
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   remote(
     { image: 'ghcr.io/acme/api:1', port: 8080, env: { EXTRA: JSON.stringify('hello from Tinfra') } },
@@ -95,7 +95,7 @@ import { tinfra } from 'tinfra';
 import { microsandbox, workspaces } from '@tinfra/workspaces';
 
 const local = workspaces(microsandbox());
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   local(
     { image: 'ghcr.io/acme/api:1', port: 8080, env: { EXTRA: JSON.stringify('hello from Tinfra') } },
@@ -140,7 +140,7 @@ const contract = http.define({
   health: { method: 'GET', path: '/health', response: z.string() },
 });
 
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   remote(
     { image: 'ghcr.io/acme/api:1', port: 8080, env: { EXTRA: JSON.stringify('hello from Tinfra') } },

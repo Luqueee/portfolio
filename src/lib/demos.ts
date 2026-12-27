@@ -13,7 +13,7 @@ export function sourceUrl(path: string, lines?: string) {
 
 export const fileUrl = (file: DemoFile) => file.upstream ? sourceUrl(file.upstream, file.lines) : undefined
 
-export const walkthroughNote = 'This is a walkthrough, not a live run. The steps follow the assertions.'
+export const walkthroughNote = 'This is a walkthrough, not a live run. The steps follow the assertions. The examples use inferred test bindings, enabled in the config for the published release.'
 
 export const outputLabel = `Excerpt of real ${release.ref} output (ports, timings and other lines omitted)`
 

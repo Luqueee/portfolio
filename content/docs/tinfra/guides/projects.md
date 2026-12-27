@@ -40,6 +40,7 @@ import { fileURLToPath } from 'node:url';
 import { external, ref, service, tinfra } from 'tinfra';
 
 export default tinfra
+  .testing({ inferNeeds: true })
   .bind('inventory', external({ url: 'http://localhost:4000' }))
   .bind('api', ({ inventory }) =>
     service({
@@ -132,7 +133,7 @@ A test that uses a binding you left out fails with `The host did not acquire: in
 
 `tinfra test` reads the test files before it starts anything. It starts the bindings their callbacks destructure, with their dependencies. `--only` overrides that selection.
 
-These examples target the development version, where `tinfra test` infers bindings by default. The current npm release does not. Set `.testing({ inferNeeds: false })` to skip analysis and host every resource unless `--only` selects a subset.
+Inference is off by default in the published release. The configs in these docs turn it on with `.testing({ inferNeeds: true })`, placed right after `tinfra`. Without it, name the bindings of each test in its options, as in `test('name', { needs: ['api'] }, async ({ api }) => {})`.
 
 Tinfra reads the source without running it, so:
 
@@ -154,7 +155,7 @@ Chain one `bind` per resource. `docker()` is what starts the containers, so regi
 ```ts title="tinfra.config.ts"
 import { docker, postgres, redis, tinfra } from 'tinfra';
 
-export default tinfra.use(docker()).bind('db', postgres()).bind('cache', redis());
+export default tinfra.testing({ inferNeeds: true }).use(docker()).bind('db', postgres()).bind('cache', redis());
 ```
 
 If the database already runs somewhere, bind its URL with `external` instead. Tinfra starts and stops nothing, so there is no `docker()`, and a missing URL stops the run:
@@ -165,7 +166,7 @@ import { external, tinfra } from 'tinfra';
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error('Set DATABASE_URL to the database the tests use');
 
-export default tinfra.bind('db', external({ url }));
+export default tinfra.testing({ inferNeeds: true }).bind('db', external({ url }));
 ```
 
 ## Optional: reuse a step with `pipe`
@@ -176,6 +177,7 @@ You don't need `pipe` to declare resources. It helps when you want to name a ste
 import { docker, postgres, redis, tinfra } from 'tinfra';
 
 export default tinfra
+  .testing({ inferNeeds: true })
   .use(docker())
   .bind('db', postgres())
   .pipe((project) => project.bind('cache', redis()));
@@ -188,7 +190,7 @@ If you replace a dependency with a simulator and the redirect to it stops workin
 ```ts title="tinfra.config.ts"
 import { service, tinfra } from 'tinfra';
 
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'discord',
   service({ command: ['node', 'simulator.js'], ready: { type: 'http', path: '/health' } }),
   {

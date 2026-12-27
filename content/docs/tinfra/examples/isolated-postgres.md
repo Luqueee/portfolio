@@ -40,7 +40,7 @@ In the schema, `users.created_at` has `"default": true`. PostgreSQL fills it, so
 
 ## Read the two tests
 
-Both ask for `db`, in `examples/database/isolation.test.ts`:
+Both ask for `db`, in `examples/database/isolation.test.ts`. The file also passes `{ needs: ['db'] }` to each test. It is left out here, because a config with `.testing({ inferNeeds: true })` does not need it:
 
 ```ts title="isolation.test.ts"
 import { expect } from 'vitest';

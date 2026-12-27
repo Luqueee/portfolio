@@ -47,6 +47,7 @@ The project lives in `tinfra.config.ts`. This example assumes you have a `server
 import { docker, postgres, ref, service, tinfra } from 'tinfra';
 
 export default tinfra
+  .testing({ inferNeeds: true })
   .use(docker())
   .bind('db', postgres({ image: 'postgres:17' }))
   .bind('api', ({ db }) =>
@@ -139,7 +140,7 @@ You say where the code is and which operations you want. For a Gin service in `o
 ```ts
 import { service, tinfra } from 'tinfra';
 
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'orders',
   service({
     cwd: 'orders',

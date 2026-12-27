@@ -2,7 +2,7 @@
 
 > Open-source TypeScript toolkit for integration tests against real services, databases, containers and network failures, run by Vitest, node:test or bun:test.
 
-Tinfra starts what a test needs, waits until it is ready and releases it. A test takes bindings by destructuring its callback. It is not a test runner. For compatibility with npm releases, see [how Tinfra infers what a test uses](/docs/tinfra/guides/projects#how-tinfra-infers-what-a-test-uses). The project is experimental and its API can change before 1.0.
+Tinfra starts what a test needs, waits until it is ready and releases it. A test takes bindings by destructuring its callback. It is not a test runner. This needs `.testing({ inferNeeds: true })` in the config: inference is off by default in the published release. See [how Tinfra infers what a test uses](/docs/tinfra/guides/projects#how-tinfra-infers-what-a-test-uses). The project is experimental and its API can change before 1.0.
 
 ## Problems it solves
 

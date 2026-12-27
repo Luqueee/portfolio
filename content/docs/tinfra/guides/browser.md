@@ -59,7 +59,7 @@ import { playwright, service, tinfra, webClient } from 'tinfra';
 
 const root = new URL('.', import.meta.url);
 
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'site',
   service({
     command: ['node', 'server.ts'],

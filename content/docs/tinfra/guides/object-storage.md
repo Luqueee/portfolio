@@ -26,6 +26,7 @@ import { S3Client } from '@aws-sdk/client-s3';
 import { container, docker, tinfra } from 'tinfra';
 
 export default tinfra
+  .testing({ inferNeeds: true })
   .use(docker())
   .bind(
     'objects',
@@ -97,7 +98,7 @@ import { external, tinfra } from 'tinfra';
 const url = process.env.S3_ENDPOINT;
 if (!url) throw new Error('Set S3_ENDPOINT to a test object store');
 
-export default tinfra.bind('objects', external({ url }));
+export default tinfra.testing({ inferNeeds: true }).bind('objects', external({ url }));
 ```
 
 Create the client from `objects.url` and leave `credentials` out, so the SDK reads them from the environment. Tinfra neither checks, isolates nor cleans a borrowed store: the test must delete the objects and buckets it creates, and a store that is down fails inside the test. Never point a test that deletes data at production.

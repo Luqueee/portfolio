@@ -96,7 +96,7 @@ const contract = http.define({
   },
 });
 
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   service({
     command: [process.execPath, fileURLToPath(new URL('./server.ts', import.meta.url))],
@@ -191,7 +191,7 @@ In `tinfra.config.ts`, replace the hand-written schemas and `{ contract }` with 
 import { fileURLToPath } from 'node:url';
 import { service, tinfra } from 'tinfra';
 
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   service({
     command: [process.execPath, fileURLToPath(new URL('./server.ts', import.meta.url))],
@@ -216,7 +216,7 @@ import { fileURLToPath } from 'node:url';
 import { service, tinfra } from 'tinfra';
 import { contract } from './.tinfra/api/contract';
 
-export default tinfra.bind(
+export default tinfra.testing({ inferNeeds: true }).bind(
   'api',
   service({
     command: [process.execPath, fileURLToPath(new URL('./server.ts', import.meta.url))],
