@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { Github } from 'lucide-react'
 import { useLocation } from 'react-router'
 import { demos } from 'virtual:demos'
-import { TinfraDemo } from '../components/docs/demo'
+import { DocsDemo } from '../components/docs/demo'
 import { PageActions } from '../components/docs/page-actions'
-import { demoMarker } from '../lib/demos'
+import { DocsDiv, remarkCodeTabs } from '../components/docs/code-tabs'
+import { demoKey, demoMarker } from '../lib/demos'
 import { Link } from '../components/shared/link'
 import type { Components } from 'react-markdown'
 import { BlogMarkdown, getBlogHeadings, type BlogHeading } from '../components/blog/blog-content'
@@ -44,10 +45,11 @@ export function DocsArticle({ page, pages }: { page: DocsPage; pages: DocsPage[]
   const active = useActiveHeading(toc)
 
   const paragraph: Components['p'] = ({ children }) => {
-    const id = typeof children === 'string' ? demoMarker.exec(children)?.[1] : undefined
+    const [, library, id] = (typeof children === 'string' && demoMarker.exec(children)) || []
     if (!id) return <p>{children}</p>
-    if (!demos[id]) throw new Error(`${page.path}: unknown demo "${id}"`)
-    return <TinfraDemo demo={demos[id]} />
+    const demo = demos[demoKey(library, id)]
+    if (!demo) throw new Error(`${page.path}: unknown ${library} demo "${id}"`)
+    return <DocsDemo demo={demo} />
   }
 
   const heading = (Tag: 'h2' | 'h3'): Components['h2'] => ({ children, node }) => {
@@ -106,7 +108,7 @@ export function DocsArticle({ page, pages }: { page: DocsPage; pages: DocsPage[]
           <p className="docs-lead">{page.description}</p>
           <PageActions key={page.path} page={page} />
           <article aria-label={page.title}>
-            <BlogMarkdown content={page.content} headings={headings} className="docs-prose" overrides={{ h2: heading('h2'), h3: heading('h3'), p: paragraph, pre: DocsPre }} />
+            <BlogMarkdown content={page.content} headings={headings} className="docs-prose" plugins={[remarkCodeTabs]} overrides={{ h2: heading('h2'), h3: heading('h3'), p: paragraph, pre: DocsPre, div: DocsDiv }} />
           </article>
           {(previous || next) && (
             <nav aria-label="Previous and next pages" className="docs-pager">

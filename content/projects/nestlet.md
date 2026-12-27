@@ -6,7 +6,7 @@ The destination is a disposable Linux machine for each environment, with its con
 
 [nestlet-diagram:goal]
 
-That is where the project is heading, and it is not all there yet. Today Tinfra can run a service from its image inside a Nestlet machine, without Docker being involved. A Docker engine of its own inside the machine, with Compose on top, is the part still to come.
+That is where the project is heading, and it is not all there yet. Tinfra has an adapter that runs a service from its image inside a Nestlet machine, without Docker being involved, but the published adapter pins Nestlet 0.3.0 and has not been verified against the current SDK. A Docker engine of its own inside the machine, with Compose on top, is the part still to come.
 
 The goal also shaped the design. A test should not begin with "first install a daemon and start it as root". Nestlet had to work as a library: install a package, call a function, get a machine.
 
@@ -18,7 +18,7 @@ Everything Nestlet can do with a machine is described once, in Protocol Buffers:
 
 **Over gRPC.** `nestletd` is a separate process that serves the contract on a Unix socket. The CLI works this way, and so does an SDK when you give it a socket. The host can be shared by several programs.
 
-**Through FFI.** By default the SDKs load the runtime inside your own process. There is no daemon, no socket and no hidden gRPC server on localhost. The SDK encodes the same protobuf message, passes the bytes across a C interface with the name of the method, and Rust decodes them and calls the same function that the gRPC server would have called.
+**Through FFI.** On Linux x86-64 the SDKs load the runtime inside your own process by default. There is no daemon, no socket and no hidden gRPC server on localhost. The SDK encodes the same protobuf message, passes the bytes across a C interface with the name of the method, and Rust decodes them and calls the same function that the gRPC server would have called.
 
 So there are not two implementations to keep in step. Validation, limits and errors live in one place, and changing how you connect does not change what a machine is.
 
@@ -148,8 +148,8 @@ With the default configuration, a machine outlives its owner by a little over si
 Nestlet is experimental, and not every platform is at the same point:
 
 - **Linux x86-64 with KVM** is the main platform, and the only one where the embedded runtime works.
-- **Apple Silicon** runs a host on Apple's Virtualization framework. It has been tested on a single Mac.
-- **Windows x86-64** runs a host on QEMU. It has only been tested on Windows Server inside a virtual machine.
+- **Apple Silicon** runs a host on Apple's Virtualization framework. It has no snapshots, forks or shared directories, and it has been tested on a single Mac.
+- **Windows x86-64** runs a host on QEMU, used from the TypeScript SDK or the CLI. It has only been tested on Windows Server inside a virtual machine.
 
 A virtual machine is a stronger boundary than a container, but Nestlet does not promise isolation for hostile code. Use it with guests and workloads you trust.
 

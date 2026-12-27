@@ -1,10 +1,12 @@
 import kenabot from '../../content/experience/kenabot.md?raw'
 import { demos } from 'virtual:demos'
 import { articles } from '../data/articles'
-import { demoMarkdown, demoMarker } from '../lib/demos'
+import { demoKey, demoMarkdown, demoMarker } from '../lib/demos'
+import { plainTabs } from '../lib/fences'
 import { withRelease } from '../lib/release'
 import { docsLibraries, type DocsLibrary } from '../data/docs'
 import { projects } from '../data/projects'
+import { nestletIntro } from '../data/nestlet-intro'
 import { tinfraDiagramSources, type TinfraDiagramKind } from '../data/tinfra-diagram-sources'
 import { feedTitle, pages, siteUrl } from '../lib/seo'
 import { canonicalPath, docsPages, markdownUrl, pageUrl, posts, type PagePath } from './seo'
@@ -17,8 +19,8 @@ const preambles = import.meta.glob<string>('../../content/llms/*.md', { query: '
 // Code is matched first and kept as written, so links inside samples are not rewritten.
 const codeOrLink = /(^ {0,3}(`{3,}|~{3,})[\s\S]*?^ {0,3}\2|`[^`\n]*`)|(\]\(<?|^ {0,3}\[[^\]\n]+\]:[ \t]*<?)([^\s)>]+)/gm
 
-function absolute(markdown: string, path: PagePath) {
-  return markdown
+function absolute(markdown: string, path: PagePath, language?: string) {
+  return plainTabs(markdown, language)
     .replace(codeOrLink, (match, code, _fence, opening, href: string) => {
       if (code) return match
       return `${opening}${new URL(canonicalPath(href), pageUrl(path))}`
@@ -33,29 +35,37 @@ function absolute(markdown: string, path: PagePath) {
     // Diagrams are drawn by the site; the copy points to where they can be seen.
     .replace(/^\[[a-z]+-diagram:[a-z-]+\]$/gm, `*[Diagram on the web page](${pageUrl(path)})*`)
     // Demos come from the same data as the component on the page.
-    .replace(new RegExp(demoMarker, 'gm'), (_, id: string) => {
-      if (!demos[id]) throw new Error(`${path}: unknown demo "${id}"`)
-      return demoMarkdown(demos[id])
+    .replace(new RegExp(demoMarker, 'gm'), (_, library: string, id: string) => {
+      const demo = demos[demoKey(library, id)]
+      if (!demo) throw new Error(`${path}: unknown ${library} demo "${id}"`)
+      return demoMarkdown(demo, language)
     })
 }
 
-function publication(path: PagePath, title: string, description: string, content: string, details: string[] = []): Publication {
+function publication(path: PagePath, title: string, description: string, content: string, details: string[] = [], language?: string): Publication {
   const header = [`# ${title}`, `> ${description}`, [`Source: ${pageUrl(path)}`, ...details].join('  \n')]
-  return { path, title, description, markdown: `${[...header, absolute(content.trim(), path)].join('\n\n')}\n` }
+  return { path, title, description, markdown: `${[...header, absolute(content.trim(), path, language)].join('\n\n')}\n` }
 }
 
-const docs = (Object.keys(docsLibraries) as DocsLibrary[]).map((library) => ({
-  library,
-  name: `${docsLibraries[library].name} docs`,
-  items: docsPages.filter((page) => page.library === library)
-    .map((page) => ({ ...publication(page.path, page.title, page.description, page.content, [`Library: ${docsLibraries[library].name}`]), group: page.group })),
-})).filter(({ items }) => items.length)
+/** A library's pages, or only those for one language with its tab groups reduced to it. */
+const libraryItems = (library: DocsLibrary, key?: string) => docsPages
+  .filter((page) => page.library === library && (!key || !page.languages || page.languages.includes(key)))
+  .map((page) => ({
+    ...publication(page.path, page.title, page.description, page.content, [`Library: ${docsLibraries[library].name}`],
+      key && docsLibraries[library].languages![key]),
+    group: page.group,
+  }))
+
+const docs = (Object.keys(docsLibraries) as DocsLibrary[])
+  .map((library) => ({ library, name: `${docsLibraries[library].name} docs`, items: libraryItems(library) }))
+  .filter(({ items }) => items.length)
 
 const sections = [
   ...docs,
   {
     name: 'Projects',
-    items: projects.map((project) => publication(project.path, project.name, project.articleDescription, articles[project.slug],
+    items: projects.map((project) => publication(project.path, project.name, project.articleDescription,
+      project.slug === 'nestlet' ? `${nestletIntro}\n${articles.nestlet}` : articles[project.slug],
       [`Repository: ${project.repository}`, `${'websiteLabel' in project ? project.websiteLabel : 'Website'}: ${project.website}`])),
   },
   { name: 'Experience', items: [publication('/experience/kenabot', 'Kenabot', pages['/experience/kenabot'].description, kenabot)] },
@@ -69,14 +79,38 @@ const full = (items: Publication[]) => items.map((item) => item.markdown).join('
 
 const link = ({ path, title, description }: Publication) => `- [${title}](${markdownUrl(path)}): ${description}`
 
-function libraryIndex({ library, name, items }: (typeof docs)[number]) {
-  const preamble = preambles[`../../content/llms/${library}.md`]
+/** `llms.txt` of a library, or of one of its languages under `docs/<library>/<language>/`. */
+function libraryIndex({ library, name, items }: (typeof docs)[number], key?: string) {
+  const { name: title, languages = {}, repository } = docsLibraries[library]
+  const language = key && languages[key]
+  const base = `${siteUrl}/docs/${library}/${key ? `${key}/` : ''}`
+  const written = preambles[`../../content/llms/${library}.md`]
+  let preamble = written ? absolute(withRelease(written.trim()), `/docs/${library}`)
+    : `# ${title}\n\n> Documentation of ${title}. Each link is a Markdown copy of a page.`
+  if (language) preamble = preamble.replace(/^# .*/, `# ${title} for ${language}`)
   const groups = [...new Set(items.map((item) => item.group))]
+  const optional = [
+    `- [Full text](${base}llms-full.txt): ${language ? `these pages in one file, with code tabs in ${language} only` : `all ${name} in one file`}`,
+    ...Object.entries(languages).filter(([other]) => other !== key)
+      .map(([other, label]) => `- [${label} index](${siteUrl}/docs/${library}/${other}/llms.txt): only the pages and code for ${label}`),
+    ...(key ? [`- [All languages](${siteUrl}/docs/${library}/llms.txt): every page of the ${name}`] : []),
+    `- [Source repository](${repository}): code, examples and issues`,
+  ]
   return [
-    preamble ? absolute(withRelease(preamble.trim()), `/docs/${library}`) : `# ${docsLibraries[library].name}\n\n> Documentation of ${docsLibraries[library].name}. Each link is a Markdown copy of a page.`,
+    preamble,
     ...groups.map((group) => `## ${group}\n\n${items.filter((item) => item.group === group).map(link).join('\n')}`),
-    `## Optional\n\n- [Full text](${siteUrl}/docs/${library}/llms-full.txt): all ${name} in one file\n- [Source repository](${docsLibraries[library].repository}): code, examples and issues`,
+    `## Optional\n\n${optional.join('\n')}`,
   ].join('\n\n') + '\n'
+}
+
+function languageFiles(section: (typeof docs)[number]) {
+  return Object.keys(docsLibraries[section.library].languages ?? {}).flatMap((key) => {
+    const items = libraryItems(section.library, key)
+    return [
+      [`docs/${section.library}/${key}/llms.txt`, libraryIndex({ ...section, items }, key)],
+      [`docs/${section.library}/${key}/llms-full.txt`, full(items)],
+    ]
+  })
 }
 
 function llmsIndex() {
@@ -140,6 +174,7 @@ export function publicationFiles(paths: PagePath[]): Record<string, string> {
     ...docs.flatMap((section) => [
       [`docs/${section.library}/llms.txt`, libraryIndex(section)],
       [`docs/${section.library}/llms-full.txt`, full(section.items)],
+      ...languageFiles(section),
     ]),
     ...sections.flatMap(({ items }) => items.map((item) => [`${item.path.slice(1)}/index.md`, item.markdown])),
   ])

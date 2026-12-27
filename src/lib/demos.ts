@@ -2,40 +2,66 @@ import release from '../data/tinfra-release.json'
 import type { Demo, DemoFile } from '../types/demo'
 import { siteUrl } from './seo'
 
-export const demoMarker = /^\[tinfra-demo:([a-z0-9-]+)\]$/
+export const demoMarker = /^\[(tinfra|nestlet)-demo:([a-z0-9-]+)\]$/
 
-export const demoLanguage = (name: string) => name.endsWith('.go') ? 'go' : name.endsWith('.js') ? 'javascript' : 'typescript'
+/** Tinfra demos are keyed by their id; other libraries' directories carry the library's name. */
+export const demoKey = (library: string, id: string) => library === 'tinfra' ? id : `${library}-${id}`
 
-export function sourceUrl(path: string, lines?: string) {
+const fenceLanguages: Record<string, string> = { go: 'go', js: 'javascript', py: 'python', sh: 'sh' }
+
+export const demoLanguage = (name: string) => fenceLanguages[name.slice(name.lastIndexOf('.') + 1)] ?? 'typescript'
+
+/** Source of a demo's directory or file: the Tinfra release, or this site's Nestlet examples. */
+export function sourceUrl(demo: Demo, path: string, lines?: string) {
   const anchor = lines ? `#L${lines.replace('-', '-L')}` : ''
-  return `https://github.com/Luqueee/tinfra/${path.includes('.') ? 'blob' : 'tree'}/${release.ref}/${path}${anchor}`
+  const repository = demo.library === 'nestlet' ? 'portfolio' : 'tinfra'
+  const ref = demo.library === 'nestlet' ? 'main' : release.ref
+  return `https://github.com/Luqueee/${repository}/${path.includes('.') ? 'blob' : 'tree'}/${ref}/${path}${anchor}`
 }
 
-export const fileUrl = (file: DemoFile) => file.upstream ? sourceUrl(file.upstream, file.lines) : undefined
+export const fileUrl = (demo: Demo, file: DemoFile) =>
+  demo.library === 'nestlet' ? sourceUrl(demo, `${demo.path}/${file.name}`)
+    : file.upstream ? sourceUrl(demo, file.upstream, file.lines) : undefined
 
-export const walkthroughNote = 'This is a walkthrough, not a live run. The steps follow the assertions. The examples use inferred test bindings, enabled in the config for the published release.'
+/** Says where the steps come from: a recorded run, or a reading of the assertions. */
+export function demoNote(demo: Demo) {
+  if (demo.recorded) return `Recorded from a real run on ${demo.recorded.date} with ${demo.recorded.with}. It is a replay: nothing executes in your browser.`
+  return 'This is a walkthrough, not a live run. The steps follow the assertions. The examples use inferred test bindings, enabled in the config for the published release.'
+}
 
 export const outputLabel = `Excerpt of real ${release.ref} output (ports, timings and other lines omitted)`
 
-/** The static form of a demo, for Markdown copies and llms-full.txt. */
-export function demoMarkdown(demo: Demo) {
+/** The static form of a demo, for Markdown copies and llms-full.txt, optionally for one language. */
+export function demoMarkdown(demo: Demo, language?: string) {
   const list = (items: string[]) => items.map((item) => `- ${item}`).join('\n')
-  const fence = (language: string, code: string) => `\`\`\`${language}\n${code.trimEnd()}\n\`\`\``
+  const fence = (lang: string, code: string) => `\`\`\`${lang}\n${code.trimEnd()}\n\`\`\``
+  const tabs = demo.files.flatMap((file) => file.language ?? [])
+  const shown = language && tabs.includes(language) ? [language] : tabs
+  const commands = Array.isArray(demo.commands)
+    ? fence('sh', demo.commands.join('\n'))
+    : Object.entries(demo.commands).filter(([tab]) => shown.includes(tab))
+      .map(([tab, lines]) => `**${tab}**\n\n${fence('sh', lines.join('\n'))}`).join('\n\n')
+  const steps = demo.steps.map((step, index) => {
+    const title = `${index + 1}. **${step.title}** (${step.where ?? step.node}). ${step.detail} State: ${step.state.join('; ')}.`
+    const terminal = step.terminal?.length ? `\n\n${fence('text', step.terminal.join('\n')).replace(/^/gm, '   ')}` : ''
+    return `${title}${step.exit === undefined ? '' : ` Exit status: ${step.exit}.`}${terminal}`
+  })
   return [
     `### ${demo.title}`,
     demo.problem,
-    `> ${walkthroughNote}`,
+    `> ${demoNote(demo)}`,
     `Architecture: ${demo.architecture.join(' → ')}`,
     `#### Requirements\n\n${list(demo.requirements)}`,
-    `#### Run it\n\n${fence('sh', demo.commands.join('\n'))}`,
+    `#### Run it\n\n${commands}`,
     '#### Source',
-    ...demo.files.map((file) => {
-      const url = fileUrl(file)
-      return `${url ? `[${file.name}](${url})` : `\`${file.name}\``}:\n\n${fence(demoLanguage(file.name), file.content)}`
+    ...demo.files.filter((file) => !file.language || shown.includes(file.language)).map((file) => {
+      const url = fileUrl(demo, file)
+      const name = url ? `[${file.name}](${url})` : `\`${file.name}\``
+      return `${file.language ? `**${file.language}**, ` : ''}${name}:\n\n${fence(demoLanguage(file.name), file.content)}`
     }),
-    `#### Execution timeline\n\n${demo.steps.map((step, index) => `${index + 1}. **${step.title}** (${step.node}). ${step.detail} State: ${step.state.join('; ')}.`).join('\n')}`,
-    `#### ${outputLabel}\n\n${fence('text', demo.output.join('\n'))}`,
+    `#### Execution timeline\n\n${steps.join('\n')}`,
+    ...(demo.output ? [`#### ${outputLabel}\n\n${fence('text', demo.output.join('\n'))}`] : []),
     `#### Expected assertions\n\n${list(demo.assertions)}`,
-    `[Example source](${sourceUrl(demo.path)}) · ${demo.related.map(({ title, href }) => `[${title}](${siteUrl}${href})`).join(' · ')}`,
+    `[Example source](${sourceUrl(demo, demo.path)}) · ${demo.related.map(({ title, href }) => `[${title}](${siteUrl}${href})`).join(' · ')}`,
   ].join('\n\n')
 }

@@ -1,31 +1,46 @@
 ---
 title: Introduction
-description: Run a command in a disposable Linux microVM on your own computer.
+seoTitle: "Nestlet: Disposable Linux VMs for Node.js, Python and Go"
+description: Nestlet runs disposable Linux virtual machines from Node.js, Python, Go or a CLI, on hardware you control.
 group: Get started
 order: 1
 ---
 
-Nestlet runs a command in a disposable Linux microVM with its own kernel. With `--rm`, the machine and everything it wrote are deleted when the command ends.
+Nestlet runs Linux commands inside disposable virtual machines on your own hardware. Each machine boots its own kernel, takes its filesystem from an OCI image such as `alpine` or `node:22-alpine`, and is gone when you destroy it. You drive it from TypeScript, Python, Go or the `nestlet` command line. The project is experimental and its API can change before 1.0.
 
-Start with [Your first machine](/docs/nestlet/first-machine), which opens a shell in Alpine with one command.
+## Run one command
 
-## Choose your starting point
+On Linux x86-64 with access to `/dev/kvm`, the SDK carries its own engine. There is no daemon to install.
 
-- [Installation](/docs/nestlet/installation): install the CLI and run `nestlet daemon install --user`.
-- [Your first machine](/docs/nestlet/first-machine): open a shell in Alpine with one command.
-- [How Nestlet works](/docs/nestlet/how-it-works): where a machine's files go, and what is left when it ends.
-- [Run a web server](/docs/nestlet/web-server): reach a server in a machine from your computer.
-- [machine.exec()](/docs/nestlet/reference/machine-exec): run a command and read its output and exit status.
-
-## Inside a machine
-
-The TypeScript SDK starts a machine from your program. This needs `npm install nestlet` and access to `/dev/kvm`. The first run pulls Alpine from Docker Hub.
-
-```ts title="example.mts"
-import { Machine } from 'nestlet';
-
-await using vm = await Machine.start({ image: 'alpine' });
-const result = await vm.exec(['uname', '-s']);
-const text = new TextDecoder().decode(result.stdout);
-console.log(text); // Linux
+```sh title="Terminal"
+npm install nestlet@{{nestletSdkVersion}}
 ```
+
+```ts title="main.mts" src="nestlet/run-command/main.mts"
+```
+
+```sh title="Terminal"
+node main.mts
+```
+
+```text title="Output" src="nestlet/run-command/output/main.mts.txt"
+```
+
+The same program in Python and Go, and the CLI version, are in [Run a command](/docs/nestlet/guides/run-command).
+
+## Is it for you?
+
+Use it when you want to run tests, builds or generated code against a real Linux kernel, keep the run on your own computer, and throw the machine away afterwards. A container runtime is the better fit when you want to ship a service or run Compose files, and a hosted sandbox is the better fit when the machines must run somewhere else. [Compare Nestlet with Docker](/docs/nestlet/compare/docker), [with QEMU, Firecracker and Lima](/docs/nestlet/compare/qemu-firecracker-lima) or [with hosted sandboxes](/docs/nestlet/compare/hosted-sandboxes).
+
+Linux x86-64 is the primary host. Apple Silicon Macs and Windows x86-64 work through an installed host, with fewer features. Check [compatibility](/docs/nestlet/compatibility) before you plan around a feature.
+
+## Where to go
+
+- [Installation](/docs/nestlet/installation): SDK packages, or the CLI with its host.
+- [Choose an SDK and runtime](/docs/nestlet/choose-sdk): embedded engine or installed host.
+- [TypeScript](/docs/nestlet/typescript), [Python](/docs/nestlet/python) and [Go](/docs/nestlet/go) guides.
+- [Your first machine](/docs/nestlet/first-machine): a shell in Alpine with one command.
+- [AI agents](/docs/nestlet/ai-agents): the decision steps an agent follows to use Nestlet.
+- [How Nestlet works](/docs/nestlet/how-it-works) and [security](/docs/nestlet/security).
+
+The source is public at [github.com/Luqueee/nestlet](https://github.com/Luqueee/nestlet). No license file has been published yet.

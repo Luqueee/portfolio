@@ -1,5 +1,5 @@
 import { projects, type Project } from '../data/projects'
-import { docsLibraries, tinfraSoftware } from '../data/docs'
+import { docsLibraries } from '../data/docs'
 import type { DocsPage } from '../types/docs-page'
 
 export const siteUrl = 'https://luqueee.dev'
@@ -137,12 +137,13 @@ export function structuredData(path: PagePath, posts: readonly BlogPost[] = [], 
 
   if (doc) {
     const library = `/docs/${doc.library}` as const
+    const { software } = docsLibraries[doc.library]
     return [
       {
         ...article,
         '@type': 'TechArticle',
         isPartOf: { '@id': `${siteUrl}/#website` },
-        ...(doc.library === 'tinfra' ? { about: path === library ? tinfraSoftware : { '@type': tinfraSoftware['@type'], '@id': tinfraSoftware['@id'], name: tinfraSoftware.name, codeRepository: tinfraSoftware.codeRepository } } : {}),
+        about: path === library ? software : { '@type': software['@type'], '@id': software['@id'], name: software.name, codeRepository: software.codeRepository },
       },
       breadcrumbs(
         ['Home', '/'],
@@ -167,7 +168,7 @@ export function structuredData(path: PagePath, posts: readonly BlogPost[] = [], 
   return [
     {
       '@context': 'https://schema.org',
-      ...(project!.slug === 'tinfra' ? tinfraSoftware : {
+      ...(Object.hasOwn(docsLibraries, project!.slug) ? docsLibraries[project!.slug as keyof typeof docsLibraries].software : {
         '@type': 'SoftwareSourceCode',
         '@id': `${pageUrl(path)}#code`,
         name: project!.name,

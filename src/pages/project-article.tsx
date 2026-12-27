@@ -4,7 +4,10 @@ import { Link } from '../components/shared/link'
 import { MarkdownPre } from '../components/shared/code-block'
 import { ExternalLink } from '../components/shared/external-link'
 import { BackLink, Eyebrow, Lead, PageContent, PageHeading } from '../components/shared/page'
-import { getBlogHeadings } from '../components/blog/blog-content'
+import { BlogMarkdown, getBlogHeadings } from '../components/blog/blog-content'
+import { DocsPre } from '../components/docs/code-block'
+import { DocsDiv, remarkCodeTabs } from '../components/docs/code-tabs'
+import { nestletIntro } from '../data/nestlet-intro'
 import { ProjectNote } from '../components/home/project-note'
 import { ProjectSketch } from '../components/home/project-sketch'
 import { MoleArticleDiagram } from '../components/diagrams/mole/article-diagram'
@@ -79,10 +82,18 @@ export function ProjectArticle({ project }: { project: Project }) {
           <PageHeading>{project.name}</PageHeading>
           <div className="mb-3"><ProjectNote slug={project.slug} /></div>
           <Lead className="mb-[20px]">{project.description}</Lead>
-          <div className={`${linkRowClasses} !mb-0`}>
-            <ExternalLink href={project.website}>
-              {'websiteLabel' in project ? project.websiteLabel : 'Website'} <ArrowUpRight size={14} />
-            </ExternalLink>
+          <div className={`${linkRowClasses} !mb-0${project.slug === 'nestlet' ? ' flex-wrap' : ''}`}>
+            {project.slug === 'nestlet' ? (
+              <>
+                <Link to="/docs/nestlet/first-machine">Get started <ArrowRight size={14} /></Link>
+                <Link to="/docs/nestlet/guides/run-command">Examples <ArrowRight size={14} /></Link>
+                <Link to="/docs/nestlet">Docs <ArrowRight size={14} /></Link>
+              </>
+            ) : (
+              <ExternalLink href={project.website}>
+                {'websiteLabel' in project ? project.websiteLabel : 'Website'} <ArrowUpRight size={14} />
+              </ExternalLink>
+            )}
             <ExternalLink href={project.repository}>GitHub <ArrowUpRight size={14} /></ExternalLink>
           </div>
         </div>
@@ -90,6 +101,12 @@ export function ProjectArticle({ project }: { project: Project }) {
           ? <div className="hidden min-[800px]:block"><ProjectSketch slug={project.slug} /></div>
           : <ProjectSketch slug={project.slug} />}
       </header>
+      {project.slug === 'nestlet' && (
+        <section aria-label="Quick look" className="docs-code mb-9">
+          <BlogMarkdown content={nestletIntro} headings={[]} plugins={[remarkCodeTabs]} overrides={{ pre: DocsPre, div: DocsDiv }}
+            className={`${articleClasses} [&_.docs-tabset]:mb-[28px] [&_pre]:max-h-[340px] [&_pre]:overflow-auto [&>p:first-child]:font-heading [&>p:first-child]:mt-[22px] [&>p:first-child]:text-[22px] [&>p:first-child]:leading-[1.35]`} />
+        </section>
+      )}
       <details className="border-t border-line py-3">
         <summary className="w-fit cursor-pointer font-note text-[23px] text-accent">On this page</summary>
         <nav aria-label="On this page">

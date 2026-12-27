@@ -1,4 +1,4 @@
-import ReactMarkdown, { type Components } from 'react-markdown'
+import ReactMarkdown, { type Components, type Options } from 'react-markdown'
 import { Link } from '../shared/link'
 import remarkGfm from 'remark-gfm'
 import type { BlogPost } from '../../types/blog-post'
@@ -98,12 +98,13 @@ const blogProse = `blog-prose max-w-[650px] border-t border-line pt-6 text-[16px
 
 // Typesetting follows shadcn/typeset's theme-aware size, leading, and flow approach.
 // Reference: https://ui.shadcn.com/docs/typeset
-export function BlogMarkdown({ content, headings, images, className = blogProse, overrides }: {
+export function BlogMarkdown({ content, headings, images, className = blogProse, overrides, plugins = [] }: {
   images?: BlogPost['images']
   content: string
   headings: BlogHeading[]
   className?: string
   overrides?: Components
+  plugins?: Options['remarkPlugins'] & object
 }) {
   const ids = new Map(headings.map(({ line, id }) => [line, id]))
   const heading = (Tag: 'h2' | 'h3' | 'h4' | 'h5' | 'h6'): Components['h2'] =>
@@ -129,7 +130,7 @@ export function BlogMarkdown({ content, headings, images, className = blogProse,
 
   return (
     <div className={className}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{content}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm, ...plugins]} components={components}>{content}</ReactMarkdown>
     </div>
   )
 }

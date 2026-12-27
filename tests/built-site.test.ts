@@ -127,7 +127,8 @@ test('demos are expanded and public installation commands do not pin Tinfra', ()
 
 test('five demos are complete in both the static HTML and the Markdown copy', () => {
   const demos = new URL('../content/demos/', import.meta.url)
-  const ids = readdirSync(demos).filter((id) => existsSync(new URL(`${id}/demo.json`, demos)))
+  // tests/nestlet-docs.test.ts checks the nestlet-* demos.
+  const ids = readdirSync(demos).filter((id) => !id.startsWith('nestlet-') && existsSync(new URL(`${id}/demo.json`, demos)))
   assert.equal(ids.length, 5)
   const titles = new Set<string>()
   for (const id of ids) {
