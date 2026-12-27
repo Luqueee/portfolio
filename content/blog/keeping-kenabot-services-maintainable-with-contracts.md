@@ -35,6 +35,8 @@ interface BotSettings {
 }
 ```
 
+> *Who remembers to update the second copy?*
+
 These examples are fictional and simplified, but they show the maintenance problem: adding a field means updating both definitions—and any other copies—by hand.
 
 A field could be renamed in one project and forgotten in another. An identifier could be represented differently by two consumers. Both projects might compile because each was checking its own copy, even though they no longer agreed over the network.
@@ -108,6 +110,8 @@ import type { paths } from '../resources.js'
 export type Client = OpenApiClient<paths>
 export const createClient = createOpenApiClient<paths>
 ```
+
+> *The paths come from OpenAPI. The app supplies the credentials.*
 
 This example adapts the real generated client factory with a fictional domain name. The application configures its URL and authentication; the generated `paths` type supplies the operations and their types. Separately, Go generation can produce models and a client. A schema by itself does not generate an operation: the path and method must also be in the specification.
 

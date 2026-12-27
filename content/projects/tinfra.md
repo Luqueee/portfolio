@@ -114,6 +114,8 @@ Sharing a server is fast. Sharing its data is how tests start depending on the o
 
 [tinfra-diagram:isolation]
 
+> *Migrations run once. Every test gets its own copy.*
+
 Your migrations run once, against a template that no test touches. Each test then gets its own copy. With PostgreSQL that is a native `CREATE DATABASE … TEMPLATE`, so the migrations do not run again for every test.
 
 The detail that makes this useful is what happens to the services. If `api` uses that database, each test also gets its own `api` process, connected to its own copy. Otherwise the test would look at one database while the service wrote to another. That is more processes in exchange for real isolation; `isolate: 'suite'` shares the copy within a file when that is enough.

@@ -29,7 +29,7 @@ function CodeBlock({ className, children }: { className?: string; children: Reac
   }
 
   return (
-    <figure className="my-[25px] overflow-hidden rounded-[10px] border border-line bg-[#202123]">
+    <figure className="code-block my-[25px] overflow-hidden rounded-[10px] border border-line bg-[#202123]">
       <figcaption className="flex min-h-[40px] items-center justify-between border-b border-line bg-white/[.025] px-[16px] text-[10px] tracking-[.08em] text-muted uppercase">
         <span>{validLanguage ?? 'Code'}</span>
         <button type="button" onClick={copyCode} className="inline-flex cursor-pointer items-center gap-[6px] px-[3px] py-[7px] text-[10px] tracking-normal text-muted normal-case transition-colors hover:text-heading" aria-label={copied ? 'Code copied' : 'Copy code'}>

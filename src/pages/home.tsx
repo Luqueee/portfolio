@@ -18,14 +18,37 @@ const socialLinkClasses = 'inline-flex items-center gap-[6px] text-[13px] font-s
 
 export function Home() {
   return (
-    <PageContent>
-      <PageHeading animate>Hey, I'm luqueee</PageHeading>
-      <Lead animate>I build tools that make complex workflows feel simple.</Lead>
-
-      <div className="text-[15px] leading-[1.9]">
-        <p className="mt-0 mb-[20px] motion-ready:motion-safe:animate-rise-in motion-ready:motion-safe:[animation-delay:.29s]">I'm <strong className="font-bold text-heading">luqueee</strong>. I build developer tools, from making remote development feel local to helping coding agents understand a codebase. I like taking the friction out of things I use every day.</p>
-        <p className="mt-0 mb-[20px] motion-ready:motion-safe:animate-rise-in motion-ready:motion-safe:[animation-delay:.38s]">I work across the stack with <TechnologyLabel name="React" inline />, <TechnologyLabel name="TypeScript" inline /> and <TechnologyLabel name="Go" inline />. Simple interfaces, useful software, and the details that make both feel right.</p>
-        <p className="mt-0 mb-[20px] motion-ready:motion-safe:animate-rise-in motion-ready:motion-safe:[animation-delay:.47s]">Take a look at my <Link to="/projects" viewTransition className="font-semibold whitespace-nowrap text-heading underline decoration-[#b4bfb1] underline-offset-[4px] hover:text-accent">projects page <ArrowUpRight size={14} className="inline align-[-2px]" /></Link> or find me through the links below.</p>
+    <PageContent className="notebook mt-[72px] max-[641px]:mt-[40px]">
+      <div className="max-w-[680px]">
+        <PageHeading animate>
+          Hey, I'm <span className="relative inline-block">luqueee
+            <svg aria-hidden="true" viewBox="0 0 224 66" className="absolute -top-[44px] left-0 w-full overflow-visible text-accent" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <text x="80" y="28" fill="currentColor" stroke="none" className="font-note text-[26px] font-semibold tracking-normal" transform="rotate(-5 80 28)">Adrià Cabrera</text>
+              <path d="M69 21Q34 25 31 51m-6-12 5 13 12-9" />
+            </svg>
+          </span>
+        </PageHeading>
+        <Lead animate className="mb-[58px] text-balance max-[560px]:mb-[22px]">
+          I build <span className="relative inline-block max-[560px]:mb-[42px]">developer tools
+            <svg aria-hidden="true" viewBox="0 0 150 9" className="absolute bottom-0 left-0 w-full text-accent" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+              <path d="M1 6Q60 0 149 4M15 8Q62 4 108 6" />
+            </svg>
+            <span className="absolute top-full left-3 mt-1 flex w-max items-start gap-1 font-note text-[20px] tracking-normal text-accent">
+              <svg aria-hidden="true" viewBox="0 0 36 26" className="w-9" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M34 21Q10 25 6 2M1 11L6 2 15 9" />
+              </svg>
+              <span className="-rotate-3">my favourite part</span>
+            </span>
+          </span> <span className="max-[560px]:block">and design React applications.</span>
+        </Lead>
+        <div className="text-[15px] leading-[1.9] motion-ready:motion-safe:animate-rise-in motion-ready:motion-safe:[animation-delay:.29s]">
+          <p className="mb-[18px]">At KenaBot, I work on the dashboard and the services behind it. My own projects help me work on remote machines and give coding agents a map of my code.</p>
+          <p className="mb-[24px]">I mostly use <TechnologyLabel name="React" inline />, <TechnologyLabel name="TypeScript" inline /> and <TechnologyLabel name="Go" inline />.</p>
+          <div className="flex gap-[28px] font-semibold text-heading">
+            <Link to="/projects" viewTransition className="hover:text-accent">Projects <ArrowUpRight size={15} className="inline align-[-2px] text-accent" /></Link>
+            <Link to="/blog" viewTransition className="hover:text-accent">Writing <ArrowUpRight size={15} className="inline align-[-2px] text-accent" /></Link>
+          </div>
+        </div>
       </div>
       <KenabotFeature />
       <NowPlaying />
@@ -58,27 +81,45 @@ export function Home() {
       )}
 
       <Section index={posts.length ? '03' : '02'} title="Experience" id="experience-title">
-        <div className="mt-[26px] ml-[40px] grid gap-[30px] max-[641px]:ml-0">
+        <div className="mt-8 ml-[45px] max-[641px]:ml-0">
           {experience.map((company) => (
-            <article key={company.name}>
+            <article key={company.name} className="relative pl-10 not-last:pb-10 max-[641px]:pl-7">
+              <svg aria-hidden="true" viewBox="0 0 16 160" preserveAspectRatio="none" className="absolute top-6 left-0 h-[calc(100%-16px)] w-4 text-accent [article:last-child_&]:hidden" fill="none" stroke="currentColor">
+                <path d="M8 0C11 37 4 76 8 108Q10 125 8 160" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+              </svg>
+              <svg aria-hidden="true" viewBox="0 0 16 18" className="absolute top-2 left-0 w-4 text-accent" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+                <path d="M11 3C4-1-2 10 4 15S20 8 12 3Q9 1 6 3" />
+              </svg>
+              <p className="m-0 mb-1 w-fit -rotate-2 font-note text-[22px] leading-8 text-accent">{company.period}</p>
               <div className="flex flex-wrap items-center justify-between gap-x-[20px] gap-y-[5px]">
                 <ExternalLink href={company.href} className="group/company inline-flex items-center gap-[5px] font-heading text-[18px] font-bold tracking-[-.03em] text-heading hover:text-accent">
                   {company.name} <ArrowUpRight size={15} className="text-muted group-hover/company:text-accent" />
                 </ExternalLink>
-                <p className="m-0 text-[12px] text-muted">{company.role}{'period' in company && ` · ${company.period}`}</p>
+                <p className="m-0 text-[13px] text-muted">{company.role}</p>
               </div>
               <p className="mt-[8px] mb-0 max-w-[620px] text-[14px] leading-[1.7] text-muted">{company.description}</p>
-              <Link to={company.story} viewTransition className="mt-[10px] inline-flex items-center gap-[5px] text-[12px] font-semibold text-heading hover:text-accent">Read story <ArrowUpRight size={13} aria-hidden="true" /></Link>
+              <Link to={company.story} viewTransition className="mt-[10px] inline-flex items-center gap-[5px] text-[12px] font-semibold text-heading hover:text-accent">{company.storyLabel} <ArrowUpRight size={13} aria-hidden="true" /></Link>
             </article>
           ))}
         </div>
       </Section>
 
       <Section index={posts.length ? '04' : '03'} title="Everyday tools" id="stack-title">
-        <p className={sectionDescriptionClasses}>A small selection of the technologies I build with.</p>
-        <div aria-label="Technologies" className="ml-[45px] flex flex-wrap gap-[9px] max-[641px]:ml-0">
-          {everydayTechnologies.map((technology) => <TechnologyLabel name={technology} key={technology} />)}
-        </div>
+        <dl className="mt-8 ml-[45px] grid gap-5 max-[641px]:ml-0">
+          {Object.entries(everydayTechnologies).map(([group, tools]) => (
+            <div key={group} className="grid items-center gap-2 min-[600px]:grid-cols-[160px_1fr]">
+              <dt className="flex items-center justify-between font-note text-[23px] text-accent">
+                <span className="-rotate-2">{group}</span>
+                <svg aria-hidden="true" viewBox="0 0 22 40" className="mr-3 h-10 max-[600px]:hidden" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                  <path d="M18 2C4 1 16 18 3 20C17 21 5 38 18 38" />
+                </svg>
+              </dt>
+              <dd className="m-0 flex flex-wrap gap-2">
+                {tools.map((technology) => <TechnologyLabel name={technology} key={technology} />)}
+              </dd>
+            </div>
+          ))}
+        </dl>
       </Section>
 
       <Section index={posts.length ? '05' : '04'} title="Get in touch" id="connect-title" className="mb-[120px] max-[641px]:mb-[85px]">
@@ -97,6 +138,11 @@ export function Home() {
             )
           })}
         </div>
+        <svg role="img" aria-label="Adrià" viewBox="0 0 204 90" className="mt-9 ml-[45px] w-[164px] -rotate-6 text-accent max-[641px]:ml-0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 67C29 59 64-5 68 9S42 91 56 60M15 49Q41 38 82 43" />
+          <path d="M87 46C86 33 65 51 71 59S106 19 103 13 78 66 90 60Q99 56 107 42L103 58Q119 34 121 43T134 44C118 68 137 57 144 47C156 32 162 44 151 52S136 56 145 47M160 42C144 70 174 51 194 43M137 34l2-3M147 27l8 8" />
+          <path d="M23 77Q97 60 198 65M84 76Q121 69 162 71" strokeWidth="1.5" />
+        </svg>
       </Section>
     </PageContent>
   )

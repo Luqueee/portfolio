@@ -38,6 +38,8 @@ Auto-discovery runs at startup and every 15 seconds. It executes `ss`, then fall
 
 [mole-diagram:discovery]
 
+> *An empty list is an answer. A failed one is not.*
+
 A successful inventory is authoritative even when empty. Mole can therefore remove local listeners for disappeared services, except explicitly configured ports, which stay pinned.
 
 If enumeration fails, Mole probes configured candidates through one separate, temporary SSH transport, with a five-second deadline and at most four concurrent probes. Responsive ports can be added; failures never justify pruning. Closing this transport does not close the persistent forwarding connection.

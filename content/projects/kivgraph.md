@@ -40,6 +40,8 @@ The rebuild loads candidate canonical storage, derives a query snapshot from tha
 
 [kivgraph-diagram:publication]
 
+> *Nobody reads a half-built graph.*
+
 Successful publication makes a durable generation current, then installs a strictly newer snapshot in the reader store. Existing readers can retain the old immutable snapshot while subsequent reads acquire its replacement. The controls above illustrate this boundary; they do not run Kivgraph or pretend to measure indexing progress.
 
 A serving process can map a published `snapshot.kvsnap` after validating its graph-content digest. If that representation is unavailable or rejected, it can reconstruct the read model from readable canonical storage. That fallback is not a promise that a broken database remains queryable.

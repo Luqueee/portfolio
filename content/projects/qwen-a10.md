@@ -30,6 +30,8 @@ Native MTP speculative decoding was the largest practical improvement. It drafts
 
 One especially useful result was simpler than a custom kernel: at temperature zero, setting the **target sampler's `top-k` to 1** reduced mean inference-replay time by about 7%. Across two runs per profile, all 15 normalized responses—including reasoning and tool arguments—remained identical. The draft sampler was left unchanged. That validates the recorded workload, not all prompts or positive-temperature sampling.
 
+> *One setting, and no custom kernel needed.*
+
 Other ideas did not earn their place. Raising the MTP `p_min` threshold failed to produce a useful latency reduction and changed some responses, including functional output. Moving draft verification to the GPU showed no meaningful win. Forcing a different IQ4_XS kernel route produced a borderline improvement, but generated-token counts and acceptance also changed; it was not enough evidence for a confident production decision.
 
 Nsight profiling and an instrumented hybrid-verifier build helped investigate where time went. The hybrid experiment identified potentially GPU-safe rounds; it did not establish a deployed hybrid-verifier speedup. Recording these limits was as important as recording the wins.

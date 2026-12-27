@@ -24,6 +24,8 @@ Kenabot is not one program. It is a fleet of small services that each do one job
 
 [kenabot-diagram:architecture]
 
+> *A new feature is just a new module.*
+
 **The bot runtime.** A worker process keeps the connection to Discord open and does nothing else: it receives events, publishes them, and executes the actions it is asked to run. Because it holds no feature logic, it can be restarted without touching any module, and the same runtime serves the main bots and the custom bots our premium users run.
 
 **Events out, actions back.** Features are separate modules (levels, welcomes, moderation, tickets, creator notifications and more), and none of them talk to the bot runtime directly. The runtime publishes events to a Redis pub/sub bus, and each module subscribes to the ones it needs. When a module wants to act on Discord, it sends a gRPC request to a gateway, and the gateway forwards it to the runtime that owns that bot. Adding a feature means adding a module. Nothing else changes.

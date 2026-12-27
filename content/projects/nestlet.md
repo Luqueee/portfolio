@@ -63,6 +63,8 @@ Once a machine has booted, something has to start your command inside it. That i
 
 [nestlet-diagram:run]
 
+> *No network card needed.*
+
 This gRPC does not use the network. It runs over a virtio-serial port, a virtual cable between the host and the guest, so a machine without a network card can still run commands and stream their output.
 
 Before the first command, both sides agree on a protocol version, the platform and the available capabilities. An incompatible guest fails there, not halfway through your work.
