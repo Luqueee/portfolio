@@ -67,7 +67,7 @@ The message is `The host did not acquire: <names>; add them to its names`. A tes
 
 A test gets only what its callback destructures. A service that reads a database URL does not give the database to the test.
 
-`Binding "api" requires tinfra test with testing({ inferNeeds: true }); use use(name) outside it` means the test was not analyzed. Add `.testing({ inferNeeds: true })` after `tinfra` in the config, declare the test in the test file and run it with `tinfra test`. See [what Tinfra can analyze](/docs/tinfra/guides/projects#how-tinfra-infers-what-a-test-uses).
+`Binding "api" is inferred only by tinfra test, for a test declared in the same file` means the test was not analyzed. Declare the test in the test file and run it with `tinfra test`, without `inferNeeds: false` in the config, or get the binding with `await use('api')`. See [what Tinfra can analyze](/docs/tinfra/guides/projects#how-tinfra-infers-what-a-test-uses).
 
 ## Startup
 

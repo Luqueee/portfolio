@@ -88,8 +88,6 @@ npx tinfra add api --yes
 [success] Declared "api" in …/tinfra.config.ts. Try: tinfra test --only=api
 ```
 
-The published release needs [test inference](/docs/tinfra/guides/projects#how-tinfra-infers-what-a-test-uses) turned on. In the generated `tinfra.config.ts`, change `export default tinfra` to `export default tinfra.testing({ inferNeeds: true })` and leave the rest as it is.
-
 `add` writes no tests. Save this one next to `tinfra.config.ts`, with a path and status that your service answers:
 
 ```ts title="api.test.ts"

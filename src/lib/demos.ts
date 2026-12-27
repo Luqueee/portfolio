@@ -26,7 +26,7 @@ export const fileUrl = (demo: Demo, file: DemoFile) =>
 /** Says where the steps come from: a recorded run, or a reading of the assertions. */
 export function demoNote(demo: Demo) {
   if (demo.recorded) return `Recorded from a real run on ${demo.recorded.date} with ${demo.recorded.with}. It is a replay: nothing executes in your browser.`
-  return 'This is a walkthrough, not a live run. The steps follow the assertions. The examples use inferred test bindings, enabled in the config for the published release.'
+  return 'This is a walkthrough, not a live run. The steps follow the assertions. The examples use inferred test bindings.'
 }
 
 export const outputLabel = `Excerpt of real ${release.ref} output (ports, timings and other lines omitted)`

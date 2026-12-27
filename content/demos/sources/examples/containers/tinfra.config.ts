@@ -14,4 +14,4 @@ const t = tinfra
     }),
   );
 
-export default t.testing({ inferNeeds: true });
+export default t;

@@ -147,7 +147,6 @@
 .docs {
   --bar: 2.75rem;
   line-height: 1.7;
-  margin-top: 1rem;
 }
 @media (prefers-color-scheme: light) {
   .docs, .docs-code { --k: #a3266b; --s: #2b6a3f; --c: #626a78; --f: #244ec1; }

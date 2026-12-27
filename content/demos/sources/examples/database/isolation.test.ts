@@ -16,14 +16,11 @@ test('does not see the rows of another test', async ({ db }) => {
   expect(await db.client.count('users')).toBe(0);
 });
 
-test(
-  'a foreign key is enforced the same way on every database',
-  async ({ db }) => {
-    await expect(
-      db.client.insert('memberships', { user_id: 99, team: 'core' }),
-    ).rejects.toMatchObject({
-      name: 'ConstraintViolation',
-      kind: 'foreignKey',
-    });
-  },
-);
+test('a foreign key is enforced the same way on every database', async ({ db }) => {
+  await expect(
+    db.client.insert('memberships', { user_id: 99, team: 'core' }),
+  ).rejects.toMatchObject({
+    name: 'ConstraintViolation',
+    kind: 'foreignKey',
+  });
+});

@@ -44,8 +44,6 @@ npx tinfra add api
 
 Review the proposed command and port before accepting. Tinfra generates the service binding, not the assertion.
 
-The published release needs [test inference](/docs/tinfra/guides/projects#how-tinfra-infers-what-a-test-uses) turned on. In the generated `tinfra.config.ts`, change `export default tinfra` to `export default tinfra.testing({ inferNeeds: true })` and leave the rest as it is.
-
 ```ts title="api.test.ts"
 import { expect } from 'vitest';
 import { vitest } from 'tinfra/vitest';

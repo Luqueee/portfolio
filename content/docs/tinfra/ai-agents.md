@@ -38,8 +38,6 @@ For scripted setup, [`@tinfra/kit`](/docs/tinfra/guides/kit) exposes `inspect`, 
 
 ## 2. Configure
 
-The published release needs [test inference](/docs/tinfra/guides/projects#how-tinfra-infers-what-a-test-uses) turned on. In the generated `tinfra.config.ts`, change `export default tinfra` to `export default tinfra.testing({ inferNeeds: true })` and leave the rest as it is.
-
 Bind only what the tests use. Use `{port}` for service ports and `ref` for outputs passed between bindings. Do not invent options: the [public API](/docs/tinfra/reference/api) links the exact type reports. Loading `tinfra.config.ts` executes it.
 
 ## 3. Generate

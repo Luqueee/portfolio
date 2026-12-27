@@ -99,8 +99,6 @@ try {
     run(network, process.execPath, '--test', 'network.test.ts')
     const rest = example('recipes/existing-rest-api')
     run(rest, bin('tinfra'), 'add', 'api', '--yes')
-    const config = join(rest, 'tinfra.config.ts')
-    writeFileSync(config, readFileSync(config, 'utf8').replace('export default tinfra', 'export default tinfra.testing({ inferNeeds: true })'))
     compile(rest)
     run(rest, bin('tinfra'), 'test', 'api.test.ts')
     const generation = 'guides/generation'

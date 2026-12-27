@@ -23,7 +23,7 @@ npm install -D tinfra @tinfra/cli vitest@5
 ```ts title="tinfra.config.ts"
 import { tinfra, docker, redis } from 'tinfra';
 
-export default tinfra.testing({ inferNeeds: true }).use(docker()).bind('cache', redis(), { store: true, fresh: 'test' });
+export default tinfra.use(docker()).bind('cache', redis(), { store: true, fresh: 'test' });
 ```
 
 For another engine, replace `redis()` with `valkey()` or `dragonfly()`.

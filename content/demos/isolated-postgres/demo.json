@@ -91,7 +91,7 @@
         "copy 3: ConstraintViolation (foreignKey)"
       ],
       "file": "isolation.test.ts",
-      "lines": "19-29"
+      "lines": "19-26"
     }
   ],
   "output": [

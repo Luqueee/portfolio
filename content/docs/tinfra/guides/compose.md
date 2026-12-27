@@ -40,7 +40,7 @@ npx tinfra compose stack compose.yaml
 import { compose, tinfra } from 'tinfra';
 import type { Infra } from './.tinfra/stack/infra';
 
-export default tinfra.testing({ inferNeeds: true }).use(compose<Infra>('./compose.yaml', { name: 'stack' }));
+export default tinfra.use(compose<Infra>('./compose.yaml', { name: 'stack' }));
 ```
 
 ## Test a session in Redis

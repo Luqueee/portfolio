@@ -28,7 +28,7 @@ Start without a schema, so that Tinfra can read one from the migrated database:
 import { fileURLToPath } from 'node:url';
 import { docker, postgres, tinfra } from 'tinfra';
 
-export default tinfra.testing({ inferNeeds: true }).use(docker()).bind(
+export default tinfra.use(docker()).bind(
   'db',
   postgres({
     migrate: [process.execPath, fileURLToPath(new URL('./migrate.ts', import.meta.url))],
@@ -59,7 +59,7 @@ import { fileURLToPath } from 'node:url';
 import { docker, postgres, tinfra } from 'tinfra';
 import { schema } from './.tinfra/db/schema';
 
-export default tinfra.testing({ inferNeeds: true }).use(docker()).bind(
+export default tinfra.use(docker()).bind(
   'db',
   postgres({
     migrate: [process.execPath, fileURLToPath(new URL('./migrate.ts', import.meta.url))],
