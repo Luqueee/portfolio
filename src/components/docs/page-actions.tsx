@@ -10,6 +10,8 @@ export function PageActions({ page }: { page: DocsPage }) {
   const markdown = `${canonicalPath(page.path)}index.md`
   const slug = page.path.slice(`/docs/${page.library}/`.length) || 'index'
 
+  const { languages = {} } = docsLibraries[page.library]
+
   async function copy() {
     try {
       const response = await fetch(markdown)
@@ -28,6 +30,9 @@ export function PageActions({ page }: { page: DocsPage }) {
       <button type="button" onClick={copy} aria-live="polite">{status}</button>
       <ExternalLink href={`https://github.com/Luqueee/portfolio/edit/main/content/docs/${page.library}/${slug}.md`}>Edit this page</ExternalLink>
       <a href={`/docs/${page.library}/llms.txt`}>llms.txt</a>
+      {page.languages?.filter((key) => languages[key]).map((key) => (
+        <a key={key} href={`/docs/${page.library}/${key}/llms.txt`}>{languages[key]} llms.txt</a>
+      ))}
       <ExternalLink href={docsLibraries[page.library].repository}>Source</ExternalLink>
     </p>
   )

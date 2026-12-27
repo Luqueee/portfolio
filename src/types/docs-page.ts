@@ -9,5 +9,7 @@ export type DocsPage = {
   description: string
   group: string
   order: number
+  /** Which per-language agent files list the page; omitted means all of them. */
+  languages?: string[]
   content: string
 }

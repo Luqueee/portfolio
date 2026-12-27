@@ -121,3 +121,29 @@ The Vite blog plugin validates content and provides the published catalog to the
 Library documentation lives in `content/docs/<library>/<slug>.md`, where the library is `tinfra` or `nestlet`; slugs may be nested. `/docs` redirects to `/docs/tinfra/`, in `routes.tsx` and `vercel.json`. `index.md` is served at `/docs/<library>` and every other file at `/docs/<library>/<slug>`. Each file starts with YAML frontmatter containing `title`, `description`, `group` (sidebar heading), and `order` (unique integer per library; it sets the sidebar and previous/next order). The body is GitHub Markdown without an h1, raw HTML, or MDX, with sections starting at `##`. Code fences accept a file name and marked lines, as in ```` ```ts title="users.test.ts" {3-4} ````. Link between pages with absolute `/docs/...` paths.
 
 The Vite docs plugin fails the build on invalid frontmatter, a duplicate `order`, or an internal docs link to a page that does not exist. Libraries are listed in `src/data/docs.ts`. Unlike the rest of the site, docs code blocks are light when the system is in light mode.
+
+### Nestlet docs
+
+- Versions come from `src/data/nestlet-release.json`; write `{{nestletSdkVersion}}`, `{{nestletHostVersion}}` or `{{nestletEngineVersion}}` in pages.
+- Each example has one source under `content/examples/nestlet/<id>/`. An empty fence with `src="nestlet/<id>/<file>"` (and optionally `lines="4-12"`) includes it.
+- Consecutive fences with `tab="TypeScript"`, `"Python"`, `"Go"`, `"CLI"` (or `"Linux"`, `"macOS"`, `"Windows"`) render as one tab group.
+- `languages: [typescript, python, go, cli]` in the frontmatter lists a page in those `docs/nestlet/<language>/llms.txt` indexes; omit it for pages every language needs.
+- `[nestlet-demo:<id>]` on its own line renders `content/demos/nestlet-<id>/demo.json`. Its line ranges point into the examples, so recheck them after editing one.
+
+```sh
+bun scripts/nestlet-reference.ts            # regenerate the four reference pages from the published packages
+bun scripts/nestlet-reference.ts --check    # fail when they are outdated (CI)
+bun scripts/check-nestlet-examples.ts       # type-check and compile every example (CI)
+bun scripts/check-nestlet-examples.ts --run # also run them: needs KVM, never run in CI
+```
+
+The first three need network access, npm, Python 3.11 or later and Go. After a release, change `src/data/nestlet-release.json`, regenerate the reference and run the examples.
+
+### Measuring discovery
+
+Nothing here is measured by the build. After a deployment:
+
+- Google Search Console: verify `luqueee.dev`, submit `https://luqueee.dev/sitemap.xml` and watch queries and clicks for `/docs/nestlet/`.
+- Bing Webmaster Tools: verify the site, submit the sitemap, and read the AI Performance report for citations in Copilot answers.
+- Context7: register the docs so coding agents can query them, and recheck the entry after a release.
+- Traffic: count crawler requests (GPTBot, ClaudeBot, PerplexityBot and similar, from Vercel's request logs) separately from people arriving from an assistant (referrers such as `chatgpt.com` or `perplexity.ai`, in Web Analytics). A crawl is not a visit, and neither shows that an assistant recommended Nestlet.

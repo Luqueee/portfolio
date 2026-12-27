@@ -1,14 +1,15 @@
 ---
 title: machine.exec()
-description: Run a command as root inside a guest and collect its output and exit status.
-group: TypeScript SDK
-order: 6
+description: Run a command as root inside a machine and collect its output and exit status.
+group: SDKs
+order: 41
+languages: [typescript]
 ---
 
-Runs one command as root in a started machine and resolves with its output and exit status. Get the machine from `Machine.start`.
+`machine.exec()` runs one command as root in a started machine and resolves with its output and exit status. It is the TypeScript method; Python calls it `exec` and Go `Exec`.
 
 ```ts
-exec(command, options?) : Promise<ExecResult>
+exec(command, options?): Promise<ExecResult>
 ```
 
 ## Parameters
@@ -38,7 +39,7 @@ console.log(result.exitCode); // 0
 | `stdout`, `stderr` | `Uint8Array` | The bytes the command wrote, up to the output limit. |
 | `exitCode` | `number?` | The exit status, set when the process exited on its own. |
 | `signal` | `number?` | The signal number, set when a signal ended the process. |
-| `stdoutTruncated` | `boolean` | true when stdout went over the limit and the rest was dropped. |
+| `stdoutTruncated` | `boolean` | True when stdout went over the limit and the rest was dropped. |
 | `stderrTruncated` | `boolean` | The same for stderr. |
 
 ## Errors
@@ -47,15 +48,19 @@ A nonzero exit or a signal resolves the promise. It rejects with `MachineError`,
 
 ## Check the exit status
 
-Because a failed command still resolves, read `exitCode` before you use the output. A process killed by a signal has no exit code, so fall back to `signal`. Decode the output with `TextDecoder` when the command writes text.
-
-Here `test` exits with 1 because the file is missing, so the script prints `1`.
+Because a failed command still resolves, read `exitCode` before you use the output. A process killed by a signal has no exit code, so fall back to `signal`.
 
 ```ts title="Running machine"
-const r = await machine.exec([
-  'test', '-f', '/missing',
-]);
+const r = await machine.exec(['test', '-f', '/missing']);
 if (r.exitCode !== 0) {
-  console.error(r.signal ?? r.exitCode);
+  console.error(r.signal ?? r.exitCode); // 1
 }
 ```
+
+On host 0.7.7, each `exec` has its own `/dev/shm`. Embedded engine {{nestletEngineVersion}} and hosts 0.7.6 and older also lack `/proc/meminfo`, `/dev/shm`, `/dev/fd` and `/dev/pts` inside `exec`.
+
+## Related
+
+- [TypeScript guide](/docs/nestlet/typescript)
+- [Run a command](/docs/nestlet/guides/run-command)
+- [TypeScript API reference](/docs/nestlet/reference/typescript-api)

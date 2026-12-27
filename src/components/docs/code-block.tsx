@@ -1,6 +1,7 @@
 import { Check, Copy } from 'lucide-react'
 import hljs from 'highlight.js/lib/common'
 import type { ExtraProps } from 'react-markdown'
+import { fenceAttribute } from '../../lib/fences'
 import { useCopyCode } from '../shared/code-block'
 
 /** Splits highlighted HTML into lines, reopening the spans that cross a line break. */
@@ -49,13 +50,20 @@ export function CodeFigure({ source, language, label, marked }: { source: string
   )
 }
 
-export function DocsPre({ node }: ExtraProps) {
+/** The code, label and marked lines of one `<pre>` produced from a fence. */
+export function readPre(node: ExtraProps['node']) {
   const code = node?.children[0]
   const element = code?.type === 'element' ? code : undefined
   const text = element?.children[0]
   const source = text?.type === 'text' ? text.value.replace(/\n$/, '') : ''
   const language = /language-([\w-]+)/.exec(String(element?.properties.className ?? ''))?.[1]
-  const { title, marked } = parseMeta((element?.data as { meta?: string } | undefined)?.meta ?? '')
+  const meta = (element?.data as { meta?: string } | undefined)?.meta ?? ''
+  const { title, marked } = parseMeta(meta)
   const label = title ?? (/^(?:sh|bash|shell|console)$/.test(language ?? '') ? 'Terminal' : language ?? 'Code')
+  return { source, language, label, marked, tab: fenceAttribute(meta, 'tab') }
+}
+
+export function DocsPre({ node }: ExtraProps) {
+  const { source, language, label, marked } = readPre(node)
   return <CodeFigure source={source} language={language} label={label} marked={marked} />
 }

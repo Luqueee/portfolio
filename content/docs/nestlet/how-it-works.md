@@ -1,27 +1,23 @@
 ---
 title: How Nestlet works
-description: Follow one command into a guest and see what survives when it ends.
+description: Follow one command into a machine and back, and see what is left when it ends.
 group: Concepts
-order: 4
+order: 60
 ---
 
-Follow one `nestlet run --rm` from your terminal into a machine and back, and see why a file written in one machine never shows up in the next.
+Nestlet boots a virtual machine for your command, runs the command through a small agent inside the guest, and deletes the machine and its writes when you destroy it. The image stays cached for the next one.
 
 ## Who runs the command?
 
-The CLI sends your command to the host over a Unix socket. If the host isn't running, systemd starts it on that first connection, using the user service `nestlet daemon install --user` installed. The host boots a machine with QEMU and waits for Nestlet's agent, a small program that runs inside every guest and carries out commands for the host. The agent runs yours and streams the output back to your terminal.
+With the SDK on Linux, the engine runs as part of your program: it prepares the disk, starts QEMU with KVM and talks to the guest agent. With an installed host, the SDK or CLI sends the request over a Unix socket (a named pipe on Windows) to `nestletd`, which does the same work. On a Mac, `nestletd` boots machines with Apple's Virtualization.framework instead of QEMU.
 
-On a Mac, launchd starts the host when you log in, and machines boot with Apple's Virtualization.framework instead of QEMU. On Windows, the host starts when you sign in, the CLI reaches it over a named pipe, and QEMU boots machines with the Windows Hypervisor Platform.
+The CLI never starts a host by itself. With `nestlet daemon install --user`, systemd starts the host on the first connection.
 
-> Booted is not ready: a machine can run commands before a server inside it accepts connections. [Run a web server](/docs/nestlet/web-server) shows what that looks like from your computer.
+> Booted is not ready: a machine can run commands before a server inside it accepts connections. [Run a web server](/docs/nestlet/web-server) shows how to wait.
 
 ## Where the files go
 
-The host keeps images in a local catalog and pulls from Docker Hub the first time you name one. Each machine boots from a disk made from that image, and everything the machine writes goes to its own overlay. Two machines from the same image never see each other's changes.
-
-When a `--rm` command ends, the host deletes the machine and its overlay. The image stays.
-
-> Without `--rm`, a plain `nestlet run` leaves the machine running when the command ends. `nestlet ps` lists it and `nestlet rm -f` deletes it. In the SDK, `stop()` powers a machine off and keeps its disk; `destroy()`, or the end of an `await using` block, deletes it.
+The runtime keeps images in a local catalog and pulls from Docker Hub the first time you name one. Each machine boots from a disk made from that image, and everything it writes goes to its own overlay. Two machines from the same image never see each other's changes.
 
 ## Try it: leave a file behind
 
@@ -35,3 +31,12 @@ clean
 ```
 
 The second machine prints `clean`: the file went away with the first machine's overlay.
+
+Without `--rm`, `nestlet run` leaves the machine running when the command ends. `nestlet ps` lists it and `nestlet rm -f` deletes it. In the SDK, `stop()` powers a machine off and keeps its disk; `destroy()`, or the end of an `await using` block, deletes it.
+
+## Related
+
+- [Architecture](/docs/nestlet/concepts/architecture)
+- [OCI images](/docs/nestlet/concepts/images)
+- [Storage](/docs/nestlet/concepts/storage)
+- [Who destroys a machine](/docs/nestlet/concepts/ownership)
