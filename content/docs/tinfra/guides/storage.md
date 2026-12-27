@@ -25,7 +25,7 @@ npm install -D tinfra @tinfra/cli vitest@5 pg @types/pg
 import { fileURLToPath } from 'node:url';
 import { tinfra, docker, postgres } from 'tinfra';
 
-export default tinfra.testing({ inferNeeds: true }).use(docker()).bind(
+export default tinfra.use(docker()).bind(
   'db',
   postgres({
     migrate: [process.execPath, fileURLToPath(new URL('./migrate.ts', import.meta.url))],
@@ -70,7 +70,7 @@ import { fileURLToPath } from 'node:url';
 import { tinfra, docker, postgres } from 'tinfra';
 import { schema } from './.tinfra/db/schema';
 
-export default tinfra.testing({ inferNeeds: true }).use(docker()).bind(
+export default tinfra.use(docker()).bind(
   'db',
   postgres({
     migrate: [process.execPath, fileURLToPath(new URL('./migrate.ts', import.meta.url))],

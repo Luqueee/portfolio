@@ -63,7 +63,7 @@ tinfra add <path> [--yes] [--run=local|container]
 
 Without `--run`, a Dockerfile wins over a local start. `add` reads files and runs no project code. It creates `tinfra.config.ts` or extends it with one binding named after the folder; a taken name gets a suffix such as `api-2`. If the existing file cannot be extended, it prints the binding to add by hand. For required variables it cannot set, it can write names into `.env.example`, which Tinfra does not load. A library or an unrecognized project changes nothing.
 
-Without a terminal and without `--yes`, it fails with `tinfra add has a question to ask: run it in a terminal or pass --yes`. The config it writes does not turn on [test inference](/docs/tinfra/guides/projects#how-tinfra-infers-what-a-test-uses). See [the walkthrough](/docs/tinfra/first-test#test-a-service-of-your-own).
+Without a terminal and without `--yes`, it fails with `tinfra add has a question to ask: run it in a terminal or pass --yes`. See [the walkthrough](/docs/tinfra/first-test#test-a-service-of-your-own).
 
 ## test
 

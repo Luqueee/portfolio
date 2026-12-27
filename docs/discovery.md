@@ -4,7 +4,7 @@
 
 The web source is `content/docs/tinfra` in Luqueee/portfolio. Tinfra owns the package READMEs, API reports, tests and example projects. Do not copy the guides into Luqueee/tinfra or update its historical Astro application. The website consumes committed snapshots so preview builds require neither GitHub nor npm access after dependency installation.
 
-The examples use inferred test bindings. Until the release with inference on by default, the guides and walkthroughs enable it in the project config. `demo-sources.ts` adapts the tagged tests and their configs together. When upgrading, remove that adaptation and the explicit opt-ins, including the `add` step in `check-examples.ts`, and refresh the walkthrough line ranges.
+The examples use inferred test bindings, the default in the published release. `demo-sources.ts` copies the tagged files unchanged; after a version bump, refresh the walkthrough line ranges.
 
 1. Compare `npm view tinfra version` with `src/data/tinfra-release.json`. Inspect the matching release tag, package exports and CLI help. Update the version, ref and requirements together. Leave `tinfra` and `@tinfra/*` unversioned in public installation commands. Use `{{tinfraVersion}}` for tagged source links and reproducible demos. A version bump is not evidence that a preview is stable.
 2. From the site root with Node 24, generate a clean demo and sync only from a reviewed tag:

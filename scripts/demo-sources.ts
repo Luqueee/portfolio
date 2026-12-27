@@ -24,12 +24,6 @@ for (const manifest of globSync('content/demos/*/demo.json')) {
     if (snapshots.has(path)) continue
     snapshots.add(path)
     let code = upstream ? read(join(checkout, upstream)) : read(join(generated, name === 'server.js' ? 'service/server.js' : name))
-    // The tagged examples name their bindings: drop that and turn inference on, as the guides do.
-    if (name.endsWith('.test.ts')) code = code.replace(/\{ needs: \[[^\]]+\] \}, /g, '').replace(/^  \{ needs: \[[^\]]+\] \},\n/gm, '')
-    if (name === 'tinfra.config.ts' && !code.includes('.testing(')) {
-      code = code.replace('export default t;', 'export default t.testing({ inferNeeds: true });')
-        .replace('export default tinfra.bind(', 'export default tinfra.testing({ inferNeeds: true }).bind(')
-    }
     if (lines) {
       const [start, end] = lines.split('-').map(Number)
       const rows = code.trimEnd().split('\n')

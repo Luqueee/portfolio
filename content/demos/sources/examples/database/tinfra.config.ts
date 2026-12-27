@@ -15,4 +15,4 @@ const t = tinfra
     { schema, isolate: 'test', keep: 'on-failure' },
   );
 
-export default t.testing({ inferNeeds: true });
+export default t;

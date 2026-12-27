@@ -6,7 +6,7 @@ order: 15
 seoTitle: 'Tinfra requirements: Node.js, Vitest, Docker and Go | Tinfra'
 ---
 
-Use Node.js 24 for the published CLI examples. The examples work with the published release because their configs turn on [test inference](/docs/tinfra/guides/projects#how-tinfra-infers-what-a-test-uses). Compare the installed version (`npm ls tinfra`) with the release npm installs by default (`npm view tinfra version`). A checkout of `main` can include unreleased code. Use the [tagged examples](/docs/tinfra/examples/catalog) to reproduce a result.
+Use Node.js 24 for the published CLI examples. The examples rely on [test inference](/docs/tinfra/guides/projects#how-tinfra-infers-what-a-test-uses), which is on by default. Compare the installed version (`npm ls tinfra`) with the release npm installs by default (`npm view tinfra version`). A checkout of `main` can include unreleased code. Use the [tagged examples](/docs/tinfra/examples/catalog) to reproduce a result.
 
 ## Runtime and runners
 

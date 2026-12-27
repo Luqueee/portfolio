@@ -40,7 +40,6 @@ import { fileURLToPath } from 'node:url';
 import { external, ref, service, tinfra } from 'tinfra';
 
 export default tinfra
-  .testing({ inferNeeds: true })
   .bind('inventory', external({ url: 'http://localhost:4000' }))
   .bind('api', ({ inventory }) =>
     service({
@@ -133,7 +132,7 @@ A test that uses a binding you left out fails with `The host did not acquire: in
 
 `tinfra test` reads the test files before it starts anything. It starts the bindings their callbacks destructure, with their dependencies. `--only` overrides that selection.
 
-Inference is off by default in the published release. The configs in these docs turn it on with `.testing({ inferNeeds: true })`, placed right after `tinfra`. Without it, name the bindings of each test in its options, as in `test('name', { needs: ['api'] }, async ({ api }) => {})`.
+Inference is on by default. To opt out, add `.testing({ inferNeeds: false })` after `tinfra` in the config: `tinfra test` then starts every binding, unless `--only` selects a subset, without reading the test files, and a test gets a binding by calling `await use(name)`.
 
 Tinfra reads the source without running it, so:
 
@@ -142,7 +141,7 @@ Tinfra reads the source without running it, so:
 - Only direct calls, `.only` and `.skip` are analyzed.
 - Don't reuse the name `test` for another variable or parameter in that file.
 
-A callback that destructures only `use` acquires bindings while it runs. A `needs` on a value in `tinfra.config.ts` is a different setting: it names what the value depends on, and you still write it.
+A callback that destructures only `use` acquires bindings while it runs. Inference covers tests only: a value in `tinfra.config.ts` that depends on another binding still names it in its own `needs`.
 
 ## Use Tinfra in a monorepo
 
@@ -155,7 +154,7 @@ Chain one `bind` per resource. `docker()` is what starts the containers, so regi
 ```ts title="tinfra.config.ts"
 import { docker, postgres, redis, tinfra } from 'tinfra';
 
-export default tinfra.testing({ inferNeeds: true }).use(docker()).bind('db', postgres()).bind('cache', redis());
+export default tinfra.use(docker()).bind('db', postgres()).bind('cache', redis());
 ```
 
 If the database already runs somewhere, bind its URL with `external` instead. Tinfra starts and stops nothing, so there is no `docker()`, and a missing URL stops the run:
@@ -166,7 +165,7 @@ import { external, tinfra } from 'tinfra';
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error('Set DATABASE_URL to the database the tests use');
 
-export default tinfra.testing({ inferNeeds: true }).bind('db', external({ url }));
+export default tinfra.bind('db', external({ url }));
 ```
 
 ## Optional: reuse a step with `pipe`
@@ -177,7 +176,6 @@ You don't need `pipe` to declare resources. It helps when you want to name a ste
 import { docker, postgres, redis, tinfra } from 'tinfra';
 
 export default tinfra
-  .testing({ inferNeeds: true })
   .use(docker())
   .bind('db', postgres())
   .pipe((project) => project.bind('cache', redis()));
@@ -190,7 +188,7 @@ If you replace a dependency with a simulator and the redirect to it stops workin
 ```ts title="tinfra.config.ts"
 import { service, tinfra } from 'tinfra';
 
-export default tinfra.testing({ inferNeeds: true }).bind(
+export default tinfra.bind(
   'discord',
   service({ command: ['node', 'simulator.js'], ready: { type: 'http', path: '/health' } }),
   {

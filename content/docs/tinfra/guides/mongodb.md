@@ -23,7 +23,7 @@ npm install -D tinfra @tinfra/cli vitest@5
 ```ts title="tinfra.config.ts"
 import { tinfra, docker, mongo } from 'tinfra';
 
-export default tinfra.testing({ inferNeeds: true }).use(docker()).bind('db', mongo(), {
+export default tinfra.use(docker()).bind('db', mongo(), {
   documents: { database: 'app' },
   fresh: 'test',
 });
@@ -86,7 +86,7 @@ A [Standard Schema](https://standardschema.dev) per collection types `insert`, `
 import { tinfra, docker, mongo } from 'tinfra';
 import { z } from 'zod';
 
-export default tinfra.testing({ inferNeeds: true }).use(docker()).bind('db', mongo(), {
+export default tinfra.use(docker()).bind('db', mongo(), {
   documents: {
     database: 'app',
     collections: { users: z.object({ _id: z.string().optional(), name: z.string() }) },
