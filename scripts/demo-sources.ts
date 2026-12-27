@@ -15,6 +15,7 @@ const sources = resolve('content/demos/sources')
 const snapshots = new Set<string>()
 for (const manifest of globSync('content/demos/*/demo.json')) {
   const demo: Demo = JSON.parse(read(manifest))
+  if (demo.library === 'nestlet') continue // Checked by check-nestlet-examples.ts.
   assert(existsSync(join(checkout, demo.path)), `${manifest}: missing example source ${demo.path}`)
   for (const { upstream, name, lines } of demo.files) {
     const source = upstream ?? `create-demo/${name}`
