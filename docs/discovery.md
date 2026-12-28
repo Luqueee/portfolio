@@ -6,6 +6,23 @@ The web source is `content/docs/tinfra` in Luqueee/portfolio. Tinfra owns the pa
 
 The examples use inferred test bindings, the default in the published release. `demo-sources.ts` copies the tagged files unchanged; after a version bump, refresh the walkthrough line ranges.
 
+### Automated update pull request
+
+`.github/workflows/tinfra-docs-sync.yml` runs hourly and by hand, on `main` only. It acts when npm's latest `tinfra` is a stable `X.Y.Z` strictly newer than the documented version and `Luqueee/tinfra` has both the `vX.Y.Z` tag and its GitHub release. Prereleases and rollbacks are ignored, and a version that already has a pull request from `automation/tinfra-vX.Y.Z` is skipped.
+
+The repository setting **Actions → General → Allow GitHub Actions to create and approve pull requests** must be on. `detect` and `prepare` are read-only; `prepare` uploads a patch limited to `src/data/tinfra-release.json` and `content/demos/sources/**`. Only `publish`, on a separate runner, has write access: it applies that patch and opens the pull request without executing generated content.
+
+The pull request is never merged automatically and is not a complete documentation update. Before merging, a maintainer must:
+
+- Read the changelog of every release since the previous version, then correct the prose in `content/docs/tinfra` and related pages. The automation does not write or check prose.
+- Recheck walkthrough line highlights, `output` excerpts in `content/demos/*/demo.json` and the line ranges in `src/data/tinfra-diagram-sources.ts`.
+- Check `license` and `node` in `src/data/tinfra-release.json`.
+- Get the checks to pass. GitHub does not start them unattended for a pull request opened with `GITHUB_TOKEN`: approve the waiting runs, or close and reopen the pull request.
+
+If `prepare` fails, for example because a tagged example moved, follow the manual steps below.
+
+### Manual refresh
+
 1. Compare `npm view tinfra version` with `src/data/tinfra-release.json`. Inspect the matching release tag, package exports and CLI help. Update the version, ref and requirements together. Leave `tinfra` and `@tinfra/*` unversioned in public installation commands. Use `{{tinfraVersion}}` for tagged source links and reproducible demos. A version bump is not evidence that a preview is stable.
 2. From the site root with Node 24, generate a clean demo and sync only from a reviewed tag:
 
@@ -19,7 +36,7 @@ The examples use inferred test bindings, the default in the published release. `
    ```
 
 3. Review the diff, line highlights and assertions. Run `example:containers`, `example:database` and `example:go-checkout` with `bun run` from the disposable release checkout after `bun install --frozen-lockfile` (use that checkout's Bun version, Docker and Go). Replace terminal excerpts only with observed lines, omitting timings, secrets and machine-specific values. The intermediate steps explain source assertions, not a timed recording.
-4. From the website run `bun run build`, `bun run test`, `node scripts/check-examples.ts "$work/release"` and, with Docker Compose and Go, `node scripts/check-examples.ts --infrastructure`. These scripts execute trusted example files in disposable projects, not arbitrary terminal fences. Review changes before running. The release workflow checks npm and the tagged sources separately from the static site. The scheduled job detects new releases; it never publishes an update. The infrastructure job is manual or scheduled, not a PR prerequisite.
+4. From the website run `bun run build`, `bun run test`, `node scripts/check-examples.ts "$work/release"` and, with Docker Compose and Go, `node scripts/check-examples.ts --infrastructure`. These scripts execute trusted example files in disposable projects, not arbitrary terminal fences. Review changes before running. The examples workflow checks the npm demo and the tagged sources separately from the static site, on relevant pull requests, weekly and by hand. It verifies the documented version; finding newer releases belongs to the sync workflow. The infrastructure job is manual or scheduled, not a PR prerequisite.
 
 ## Move the legacy hostname
 

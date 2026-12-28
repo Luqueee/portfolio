@@ -34,11 +34,6 @@ jobs:
         run: npx --yes "tinfra@$VERSION" create demo
       - run: node scripts/demo-sources.ts release "$RUNNER_TEMP/tinfra-demo"
       - run: node scripts/check-examples.ts release
-      - name: Detect a newer npm release without relabelling old examples
-        if: github.event_name == 'schedule'
-        env:
-          VERSION: ${{ steps.release.outputs.version }}
-        run: test "$(npm view tinfra version)" = "$VERSION"
   infrastructure:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest

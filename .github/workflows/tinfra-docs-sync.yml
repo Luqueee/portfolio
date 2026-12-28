@@ -1,0 +1,137 @@
+name: Tinfra docs sync
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tinfra-docs-sync
+  cancel-in-progress: false
+jobs:
+  detect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.detect.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Find a newer stable release without a PR
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(jq -er .version src/data/tinfra-release.json)
+          version=$(npm view tinfra version)
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 0
+          [[ $version != "$current" && $(printf '%s\n' "$current" "$version" | sort -V | tail -n1) == "$version" ]] || exit 0
+          # npm can publish before the tag and GitHub release exist; the next run retries.
+          tag=$(git ls-remote https://github.com/Luqueee/tinfra "refs/tags/v$version")
+          [[ -n $tag ]] || exit 0
+          release=$(gh api 'repos/Luqueee/tinfra/releases?per_page=100' \
+            --jq ".[] | select(.tag_name == \"v$version\" and (.draft or .prerelease | not)) | .id")
+          [[ -n $release ]] || exit 0
+          # Closed PRs count too, so a rejected update is not reopened. Forks cannot claim the branch name.
+          prs=$(gh pr list -R "$GITHUB_REPOSITORY" --head "automation/tinfra-v$version" --state all \
+            --json isCrossRepository --jq '[.[] | select(.isCrossRepository | not)] | length')
+          [[ $prs == 0 ]] || exit 0
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+  prepare:
+    needs: detect
+    if: needs.detect.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.detect.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/checkout@v7
+        with:
+          repository: Luqueee/tinfra
+          ref: refs/tags/v${{ env.VERSION }}
+          path: release
+          persist-credentials: false
+      # Keep the tagged sources out of the site's build inputs.
+      - run: mv release "$RUNNER_TEMP/release"
+      - run: bun install --frozen-lockfile
+      - name: Set the documented release
+        run: |
+          jq --arg version "$VERSION" '.version = $version | .ref = "v" + $version' \
+            src/data/tinfra-release.json > "$RUNNER_TEMP/release.json"
+          cp "$RUNNER_TEMP/release.json" src/data/tinfra-release.json
+      - name: Generate the npm demo outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: npx --yes "tinfra@$VERSION" create demo
+      - name: Sync and verify the source snapshots
+        run: |
+          node scripts/demo-sources.ts "$RUNNER_TEMP/release" "$RUNNER_TEMP/tinfra-demo" --sync
+          node scripts/demo-sources.ts "$RUNNER_TEMP/release" "$RUNNER_TEMP/tinfra-demo"
+      - name: Write the patch
+        run: |
+          git add -A -- src/data/tinfra-release.json content/demos/sources
+          git diff --cached --binary -- src/data/tinfra-release.json content/demos/sources > "$RUNNER_TEMP/docs.patch"
+      # Uploaded before the examples run so they cannot alter it; publishing still requires this job to pass.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tinfra-docs-patch
+          path: ${{ runner.temp }}/docs.patch
+          if-no-files-found: error
+      # Checked here because CI may not run on a bot-authored PR.
+      - run: bun run build
+      - run: bun run test
+      - run: node scripts/check-examples.ts "$RUNNER_TEMP/release"
+
+  publish:
+    needs: [detect, prepare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tinfra-docs-patch
+          path: ${{ runner.temp }}/sync
+      # Never run package code or scripts from the generated patch in the write job.
+      - name: Propose the verified snapshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.detect.outputs.version }}
+        run: |
+          branch="automation/tinfra-v$VERSION"
+          git apply --index --include=src/data/tinfra-release.json --include='content/demos/sources/*' \
+            "$RUNNER_TEMP/sync/docs.patch"
+          jq -e --arg v "$VERSION" '.version == $v and .ref == ("v" + $v)' src/data/tinfra-release.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "docs(tinfra): sync v$VERSION"
+          # A previous attempt may have pushed successfully but failed to open the PR.
+          if ! git push origin "HEAD:refs/heads/$branch"; then
+            git fetch origin "refs/heads/$branch"
+            git diff --exit-code HEAD FETCH_HEAD
+          fi
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+            --title "docs(tinfra): sync v$VERSION" --body "Updates the release metadata and tagged demo sources for [Tinfra v$VERSION](https://github.com/Luqueee/tinfra/releases/tag/v$VERSION).
+
+          [Validation run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID): npm demo, snapshot checks, website build, tests and lightweight examples.
+
+          Before merging, review [all changes since the documented release](https://github.com/Luqueee/tinfra/compare/$(git show HEAD^:src/data/tinfra-release.json | jq -r .ref)...v$VERSION), guide text, requirements, highlighted lines and recorded output. Infrastructure examples require separate verification."
