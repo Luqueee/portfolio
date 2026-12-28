@@ -63,9 +63,12 @@ export function DocsArticle({ page, pages }: { page: DocsPage; pages: DocsPage[]
       <div className="docs-bar">
         <div>
           <nav aria-label="Library" className="docs-tabs">
-            {(Object.keys(docsLibraries) as DocsLibrary[]).map((library) => (
-              <Link key={library} to={`/docs/${library}`} aria-current={library === page.library ? 'true' : undefined}>{docsLibraries[library].name}</Link>
-            ))}
+            {(Object.keys(docsLibraries) as DocsLibrary[]).map((library) => {
+              const { name, url } = docsLibraries[library]
+              return url
+                ? <a key={library} href={url}>{name}</a>
+                : <Link key={library} to={`/docs/${library}`} aria-current={library === page.library ? 'true' : undefined}>{name}</Link>
+            })}
           </nav>
           <DocsSearch pages={pages} current={page.library} />
           <ExternalLink href={docsLibraries[page.library].repository} aria-label={`${docsLibraries[page.library].name} on GitHub`} className="docs-action">

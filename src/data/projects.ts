@@ -8,7 +8,7 @@ export const projects = [
     kind: 'TypeScript · Testing',
     description: 'Start real services, isolate databases per test and reproduce lost HTTP responses from TypeScript. Keep your test runner.',
     articleDescription: 'Run integration tests from TypeScript against real services. Try the HTTP demo, isolate PostgreSQL databases and test retries after a lost response.',
-    website: 'https://luqueee.dev/docs/tinfra/',
+    website: 'https://tinfra.dev/',
     websiteLabel: 'Documentation',
     repository: 'https://github.com/Luqueee/tinfra',
   },

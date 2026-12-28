@@ -125,30 +125,11 @@ test('demos are expanded and public installation commands do not pin Tinfra', ()
   }
 })
 
-test('five demos are complete in both the static HTML and the Markdown copy', () => {
-  const demos = new URL('../content/demos/', import.meta.url)
-  // tests/nestlet-docs.test.ts checks the nestlet-* demos.
-  const ids = readdirSync(demos).filter((id) => !id.startsWith('nestlet-') && existsSync(new URL(`${id}/demo.json`, demos)))
-  assert.equal(ids.length, 5)
-  const titles = new Set<string>()
-  for (const id of ids) {
-    const demo = JSON.parse(readFileSync(new URL(`${id}/demo.json`, demos), 'utf8').replaceAll('{{tinfraVersion}}', release.version))
-    titles.add(demo.title)
-    const page = pages.find(({ html }) => html.includes(`id="demo-${id}"`))
-    assert.ok(page, `${id}: no page shows the demo`)
-    const html = unescape(page.html.replace(/<[^>]*>/g, '').replaceAll('&#x27;', "'"))
-    const copy = read(page.file.replace(/html$/, 'md'))
-    const source = new RegExp(`https://github\\.com/Luqueee/tinfra/(?:tree|blob)/${release.ref}/${demo.path}(?=["')])`)
-    assert.ok(demo.assertions.length && demo.commands.length, `${id}: no assertions or commands`)
-    for (const [form, text, raw] of [['HTML', html, page.html], ['Markdown', copy, copy]]) {
-      const plain = (value: string) => form === 'HTML' ? value.replaceAll('`', '') : value
-      for (const expected of [demo.title, 'This is a walkthrough', ...demo.assertions.map(plain), ...demo.commands]) {
-        assert.ok(text.includes(expected), `${id}: ${form} misses "${expected}"`)
-      }
-      assert.match(raw, source, `${id}: ${form} misses the example source`)
-    }
+test('Tinfra docs are not published here', () => {
+  assert.deepEqual(files.filter((file) => file.startsWith('docs/tinfra')), [])
+  for (const file of [...markdown, ...pages.map(({ file }) => file), 'sitemap.xml']) {
+    assert.doesNotMatch(read(file), /(?:luqueee\.dev|href="|\]\()\/docs\/tinfra/, `${file}: link to the old Tinfra docs`)
   }
-  assert.equal(titles.size, ids.length, 'demo titles repeat')
 })
 
 test('Tinfra has one software identity with the released version', () => {
@@ -158,11 +139,6 @@ test('Tinfra has one software identity with the released version', () => {
   assert.equal(software?.['@type'], 'SoftwareSourceCode')
   assert.equal(software.version, release.version)
   assertResolves(id, origin)
-  for (const { file } of pages.filter(({ file }) => file.startsWith('docs/tinfra/'))) {
-    const article = data(file).find((item: { '@type': string }) => item['@type'] === 'TechArticle')
-    assert.equal(article.about?.['@id'], id, `${file}: software @id`)
-    if (article.about.version) assert.equal(article.about.version, release.version, `${file}: software version`)
-  }
 })
 
 test('the feed lists every post', () => {
