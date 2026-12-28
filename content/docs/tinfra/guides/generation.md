@@ -244,5 +244,5 @@ Outside a project, these functions do the same work:
 
 - A failed import can mean a file outside `roots`, an unresolved reference or an unsupported schema. Read the importer's message; a partial contract is not a complete one.
 - You can add a source kind with `defineSourceAdapter`, passed in the project's `adapters` array. It validates input, discovers a contract and fingerprints dependencies. Returning `undefined` from the fingerprint disables caching. Built-in kinds cannot be overridden.
-- Fiber and Gin discovery on a cache miss needs Go 1.25, also with a prebuilt helper.
+- For Gin and Fiber, Tinfra runs a bundled WebAssembly analyzer locally. You need Go 1.25 or newer to load the packages on a cache miss, but no separate analyzer package. If you set `analyzer`, Tinfra runs that executable instead.
 - For web pages, `tinfra discover-web` reports route evidence without changing a contract. See [browser testing](/docs/tinfra/guides/browser) for review and observation; static and observed evidence does not become a declared expectation on its own.
