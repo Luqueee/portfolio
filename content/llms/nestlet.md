@@ -2,7 +2,7 @@
 
 > Run disposable Linux virtual machines from TypeScript, Python, Go or a CLI, on your own computer or server.
 
-Nestlet starts a virtual machine from an OCI image, runs commands in it, moves files in and out, and destroys it. Each machine has its own Linux kernel. On Linux x86-64 the SDKs bring their own engine, so nothing else has to run. The project is experimental: SDK {{nestletSdkVersion}}, host and CLI {{nestletHostVersion}}, and minor versions can break the API before 1.0.
+Nestlet starts a virtual machine from an OCI image, runs commands in it, moves files in and out, and destroys it. Each machine has its own Linux kernel. On Linux x86-64 the SDKs bring their own engine, so nothing else has to run. The project is experimental, and minor versions can break the API before 1.0.
 
 ## Problems it solves
 
@@ -14,9 +14,9 @@ Use it when your program should create and destroy Linux VMs itself on hardware 
 
 ## Install
 
-- TypeScript: `npm install nestlet@{{nestletSdkVersion}}`
-- Python: `pip install nestlet=={{nestletSdkVersion}}`
-- Go: `go get github.com/Luqueee/nestlet/sdks/go/src@v{{nestletSdkVersion}}`
+- TypeScript: `npm install nestlet`
+- Python: `pip install nestlet`
+- Go: `go get github.com/Luqueee/nestlet/sdks/go/src`
 - Host and CLI on Linux or macOS: `curl -fsSL https://github.com/Luqueee/nestlet/releases/latest/download/install.sh | sh`, then `nestlet daemon install --user` on Linux or `nestlet daemon install` on macOS
 
 See [installation](/docs/nestlet/installation).
@@ -139,6 +139,7 @@ See [security](/docs/nestlet/security). Do not give a network, volumes or creden
 - [Choose an SDK and runtime](/docs/nestlet/choose-sdk)
 - [TypeScript](/docs/nestlet/typescript), [Python](/docs/nestlet/python), [Go](/docs/nestlet/go)
 - [Troubleshooting](/docs/nestlet/troubleshooting)
+- [Changelog](/docs/nestlet/changelog)
 - [npm](https://www.npmjs.com/package/nestlet), [PyPI](https://pypi.org/project/nestlet/), [Go module](https://pkg.go.dev/github.com/Luqueee/nestlet/sdks/go/src)
 - [Source on GitHub](https://github.com/Luqueee/nestlet) (no license file published)
 - Agent skill: `npx skills add Luqueee/nestlet --skill nestlet` (host 0.7.6 or later)

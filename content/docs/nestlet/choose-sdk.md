@@ -18,7 +18,6 @@ Use the embedded engine when your program runs on Linux x86-64 and its machines 
 | Detached machines | Refused | Supported |
 | Shows in `nestlet ps` | No | Yes |
 | Image builds and `commit` | No | When `host.json` configures a build disk |
-| Version | Engine {{nestletEngineVersion}} | Host {{nestletHostVersion}} |
 
 ## How each SDK picks
 

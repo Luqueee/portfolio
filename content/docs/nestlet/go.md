@@ -13,7 +13,7 @@ The Go module `github.com/Luqueee/nestlet/sdks/go` starts a Linux virtual machin
 
 ```sh title="Terminal"
 go mod init example
-go get github.com/Luqueee/nestlet/sdks/go/src@v{{nestletSdkVersion}}
+go get github.com/Luqueee/nestlet/sdks/go/src
 ```
 
 Import `nestlet "github.com/Luqueee/nestlet/sdks/go/src"`. It needs Go 1.26 or later. The embedded build needs cgo, adds about 130 MiB of build inputs, and does not download anything or need `nestletd` when it runs.
@@ -97,6 +97,6 @@ Go is explicit about the runtime: `Start` and `Connect` are always embedded and 
 
 ## Reference
 
-The [Go API reference](/docs/nestlet/reference/go-api) lists the full API of version {{nestletSdkVersion}}.
+The [Go API reference](/docs/nestlet/reference/go-api) lists the full API.
 
 Guides with this language in a tab: [run a command](/docs/nestlet/guides/run-command), [web server](/docs/nestlet/web-server), [files](/docs/nestlet/guides/files), [integration tests](/docs/nestlet/guides/integration-tests). Also see [who destroys a machine](/docs/nestlet/concepts/ownership) and [errors](/docs/nestlet/reference/errors).

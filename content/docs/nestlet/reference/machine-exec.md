@@ -57,7 +57,7 @@ if (r.exitCode !== 0) {
 }
 ```
 
-On host 0.7.7, each `exec` has its own `/dev/shm`. Embedded engine {{nestletEngineVersion}} and hosts 0.7.6 and older also lack `/proc/meminfo`, `/dev/shm`, `/dev/fd` and `/dev/pts` inside `exec`.
+Each `exec` has its own `/dev/shm`. SDK 0.9.0 and older with the embedded engine, and hosts 0.7.6 and older, lack `/proc/meminfo`, `/dev/shm`, `/dev/fd` and `/dev/pts` inside `exec`.
 
 ## Related
 

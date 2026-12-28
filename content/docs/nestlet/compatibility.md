@@ -31,7 +31,7 @@ The guest architecture is the host's. An image must have a build for it: `linux/
 
 | Host | Embedded engine | External host | CLI | TypeScript | Python | Go | Minimum versions |
 |---|---|---|---|---|---|---|---|
-| Linux x86-64 | Yes | Yes | Yes | Both runtimes | Both runtimes | Both runtimes | SDK {{nestletSdkVersion}} |
+| Linux x86-64 | Yes | Yes | Yes | Both runtimes | Both runtimes | Both runtimes | — |
 | Apple Silicon macOS | No | Yes | Yes | External host | External host | External host | Host 0.7.3, SDK newer than 0.8.2 |
 | Windows x86-64 | No | Yes | Yes | External host | Unsupported | Unsupported | Host 0.7.4, SDK newer than 0.8.2 |
 
@@ -82,7 +82,7 @@ See [Choose an SDK and runtime](/docs/nestlet/choose-sdk).
 
 ## Versions
 
-SDKs and hosts are released separately, both as 0.x versions. A new minor version can be incompatible. SDKs ask the host what it can do and refuse an operation it lacks, so mixing versions fails loudly rather than silently. This site documents SDK {{nestletSdkVersion}}, engine {{nestletEngineVersion}} and host and CLI {{nestletHostVersion}}. Keep the SDK and the host you run current together.
+SDKs and hosts are released separately, both as 0.x versions. A new minor version can be incompatible. SDKs ask the host what it can do and refuse an operation it lacks, so mixing versions fails loudly rather than silently. Keep the SDK and the host you run current together. The [changelog](/docs/nestlet/changelog) lists what each release changed.
 
 The Rust crates are not published to crates.io. The source is public on GitHub; no license file has been published yet.
 

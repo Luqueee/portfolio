@@ -12,7 +12,7 @@ The `nestlet` npm package starts a Linux virtual machine from your Node.js progr
 ## Install
 
 ```sh title="Terminal"
-npm install nestlet@{{nestletSdkVersion}}
+npm install nestlet
 ```
 
 Node.js 24 or later runs `.mts` files directly and supports `await using`. The package is ESM and ships its declarations. npm 11 may warn that `protobufjs` has an install script it did not run; the SDK does not need it.
@@ -94,6 +94,6 @@ Durations are milliseconds. TypeScript is the only SDK that works with a Windows
 
 ## Reference
 
-The [TypeScript API reference](/docs/nestlet/reference/typescript-api) lists every export of version {{nestletSdkVersion}}.
+The [TypeScript API reference](/docs/nestlet/reference/typescript-api) lists every export.
 
 Guides with this language in a tab: [run a command](/docs/nestlet/guides/run-command), [web server](/docs/nestlet/web-server), [files](/docs/nestlet/guides/files), [integration tests](/docs/nestlet/guides/integration-tests). Also see [who destroys a machine](/docs/nestlet/concepts/ownership) and [errors](/docs/nestlet/reference/errors).

@@ -13,7 +13,7 @@ Nestlet runs Linux commands inside disposable virtual machines on your own hardw
 On Linux x86-64 with access to `/dev/kvm`, the SDK carries its own engine. There is no daemon to install.
 
 ```sh title="Terminal"
-npm install nestlet@{{nestletSdkVersion}}
+npm install nestlet
 ```
 
 ```ts title="main.mts" src="nestlet/run-command/main.mts"
