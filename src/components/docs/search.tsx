@@ -92,7 +92,7 @@ export function DocsSearch({ pages, current }: { pages: DocsPage[]; current: Doc
           <Search size={18} strokeWidth={1.7} aria-hidden="true" />
           {/* type="text": a search input clears itself on the first Escape instead of closing. */}
           <input type="text" inputMode="search" enterKeyHint="go" value={query} onChange={(event) => search(event.target.value)} onKeyDown={navigate}
-            placeholder="Search Tinfra and Nestlet" aria-label="Search pages" autoComplete="off" spellCheck={false}
+            placeholder="Search Nestlet" aria-label="Search pages" autoComplete="off" spellCheck={false}
             role="combobox" aria-expanded={results.length > 0} aria-controls={id} aria-autocomplete="list"
             aria-activedescendant={results.length ? `${id}-${selected}` : undefined} />
           <button type="button" onClick={() => dialog.current?.close()} aria-label="Close search"><kbd>Esc</kbd></button>

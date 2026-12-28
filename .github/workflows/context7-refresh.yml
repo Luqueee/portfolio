@@ -32,7 +32,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           curl --fail --silent --show-error --max-time 30 --output llms-full.txt \
-            https://luqueee.dev/docs/tinfra/llms-full.txt
+            https://tinfra.dev/tinfra/llms-full.txt
           name="context7-$(sha256sum llms-full.txt | cut -d' ' -f1)"
           last=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
             --jq '[.artifacts[] | select(.expired | not) | .name | select(startswith("context7-"))][0]')

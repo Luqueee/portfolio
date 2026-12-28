@@ -7,9 +7,29 @@
   "trailingSlash": true,
   "redirects": [
     {
-      "source": "/docs{/}?",
-      "destination": "/docs/tinfra/",
-      "permanent": false
+      "source": "/:entry(docs|docs/tinfra){/index.html}?{/}?",
+      "destination": "https://tinfra.dev/",
+      "permanent": true
+    },
+    {
+      "source": "/docs/tinfra/index.md",
+      "destination": "https://tinfra.dev/index.md",
+      "permanent": true
+    },
+    {
+      "source": "/docs/tinfra/:file(llms\\.txt|llms-full\\.txt)",
+      "destination": "https://tinfra.dev/tinfra/:file",
+      "permanent": true
+    },
+    {
+      "source": "/docs/tinfra/:slug([a-z0-9-]+(?:/[a-z0-9-]+)*){/index.html}?{/}?",
+      "destination": "https://tinfra.dev/:slug/",
+      "permanent": true
+    },
+    {
+      "source": "/docs/tinfra/:file((?:[a-z0-9-]+/)+index\\.md)",
+      "destination": "https://tinfra.dev/:file",
+      "permanent": true
     }
   ],
   "headers": [

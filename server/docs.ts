@@ -153,6 +153,9 @@ async function readPages(contentDirectory: string, examplesDirectory: string): P
 }
 
 export function docsContent() {
-  return virtualContent('docs', async (directory) =>
-    `export const docsPages = ${JSON.stringify(await readPages(directory, path.join(directory, '../examples')))};`, ['examples'])
+  return virtualContent('docs', async (directory) => {
+    // Libraries with their own site (`url`) keep their sources validated here but are not published.
+    const pages = (await readPages(directory, path.join(directory, '../examples'))).filter((page) => !docsLibraries[page.library].url)
+    return `export const docsPages = ${JSON.stringify(pages)};`
+  }, ['examples'])
 }

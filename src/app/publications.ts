@@ -116,9 +116,10 @@ function languageFiles(section: (typeof docs)[number]) {
 function llmsIndex() {
   return [
     '# luqueee',
-    '> Personal site of Adrià Cabrera (luqueee), a developer: documentation for Tinfra and Nestlet, project write-ups and a blog. Each page link below is a Markdown copy of that page.',
+    '> Personal site of Adrià Cabrera (luqueee), a developer: documentation for Nestlet, project write-ups and a blog. Each page link below is a Markdown copy of that page.',
     ...sections.filter(({ items }) => items.length).map(({ name, items }) => `## ${name}\n\n${items.map(link).join('\n')}`),
     ['## Optional\n', `- [Full text](${siteUrl}/llms-full.txt): every page above in one file`,
+      '- [Tinfra docs, index](https://tinfra.dev/tinfra/llms.txt): the Tinfra documentation, on its own site',
       ...docs.flatMap(({ library, name }) => [
         `- [${name}, index](${siteUrl}/docs/${library}/llms.txt): introduction and page list of only the ${name}`,
         `- [${name}, full text](${siteUrl}/docs/${library}/llms-full.txt): only the ${name}`,

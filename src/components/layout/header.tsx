@@ -15,7 +15,7 @@ export function Header() {
         <NavLink to="/" end viewTransition className={navigationLinkClasses}>Home</NavLink>
         <NavLink to="/projects" viewTransition className={navigationLinkClasses}>Projects</NavLink>
         <NavLink to="/blog" viewTransition className={navigationLinkClasses}>Blog</NavLink>
-        <Link to="/docs/tinfra" viewTransition aria-current={pathname.startsWith('/docs') ? 'page' : undefined} className={navigationLinkClasses}>Docs</Link>
+        <Link to="/docs/nestlet" viewTransition aria-current={pathname.startsWith('/docs') ? 'page' : undefined} className={navigationLinkClasses}>Docs</Link>
         <a href={socialLinks.email.href} className={`${navigationLinkClasses} max-[641px]:hidden`}>Contact</a>
         <span aria-hidden="true" className="ml-[2px] h-[17px] w-px bg-line max-[641px]:hidden" />
         <ExternalLink href={socialLinks.github.href} aria-label="GitHub" className="inline-flex items-center justify-center transition-colors duration-180 ease-[ease] hover:text-heading motion-reduce:transition-none max-[401px]:hidden"><Github size={18} strokeWidth={1.7} /></ExternalLink>

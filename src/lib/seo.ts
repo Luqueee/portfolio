@@ -39,7 +39,7 @@ export function pageMetadata(path: PagePath, posts: readonly BlogPost[] = [], do
   const doc = docs.find((item) => path === item.path)
   if (doc) {
     const library = docsLibraries[doc.library].name
-    const title = doc.library === 'tinfra' ? `${doc.title} | ${library}` : `${doc.title} — ${library} docs — luqueee`
+    const title = `${doc.title} — ${library} docs — luqueee`
     return { title: doc.seoTitle ?? title, description: doc.description }
   }
   const post = posts.find((item) => path === `/blog/${item.slug}`)

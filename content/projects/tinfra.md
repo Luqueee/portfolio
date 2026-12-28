@@ -1,14 +1,14 @@
-[Run your first test](/docs/tinfra/first-test/) with Node.js 24 and npm registry access. No Docker required for this demo.
+[Run your first test](https://tinfra.dev/first-test/) with Node.js 24 and npm registry access. No Docker required for this demo.
 
 ```sh
 npx tinfra create demo
 ```
 
-[Explore examples](/docs/tinfra/examples/catalog/) · [npm](https://www.npmjs.com/package/tinfra) · [AI-friendly docs](https://luqueee.dev/docs/tinfra/llms.txt)
+[Explore examples](https://tinfra.dev/examples/catalog/) · [npm](https://www.npmjs.com/package/tinfra) · [AI-friendly docs](https://tinfra.dev/tinfra/llms.txt)
 
 The demo starts a local HTTP server. The database, cache and Compose examples start containers and require Docker. Use `external` to connect to a service you already run instead.
 
-Demos: [hello](/docs/tinfra/first-test/#demo-hello), [a database per test](/docs/tinfra/recipes/parallel-postgres-vitest/#demo-isolated-postgres), [real infrastructure](/docs/tinfra/guides/storage/#demo-real-infrastructure), [lost reply and retry](/docs/tinfra/recipes/retry-after-lost-response/#demo-lost-retry) and [polyglot services](/docs/tinfra/recipes/polyglot-services/#demo-polyglot).
+Demos: [hello](https://tinfra.dev/first-test/#demo-hello), [a database per test](https://tinfra.dev/recipes/parallel-postgres-vitest/#demo-isolated-postgres), [real infrastructure](https://tinfra.dev/guides/storage/#demo-real-infrastructure), [lost reply and retry](https://tinfra.dev/recipes/retry-after-lost-response/#demo-lost-retry) and [polyglot services](https://tinfra.dev/recipes/polyglot-services/#demo-polyglot).
 
 ## The setup around the test
 
@@ -41,7 +41,7 @@ The rest of this article goes from the simple parts to the more complete ones.
 
 `tinfra test` reads each test callback to see which names it destructures.
 
-The project lives in `tinfra.config.ts`. This example assumes you have a `server.js` that reads `DATABASE_URL` and `PORT`, exposes `/health` and serves a product catalog. For a complete project, [start with a working API](/docs/tinfra/recipes/existing-rest-api/).
+The project lives in `tinfra.config.ts`. This example assumes you have a `server.js` that reads `DATABASE_URL` and `PORT`, exposes `/health` and serves a product catalog. For a complete project, [start with a working API](https://tinfra.dev/recipes/existing-rest-api/).
 
 ```ts
 import { docker, postgres, ref, service, tinfra } from 'tinfra';
@@ -158,7 +158,7 @@ export default tinfra.bind(
 );
 ```
 
-`npx tinfra generate orders` finds that route without starting the service. For a complete example, [generate a client from an Express route](/docs/tinfra/guides/generation/). Each kind of source gives different evidence:
+`npx tinfra generate orders` finds that route without starting the service. For a complete example, [generate a client from an Express route](https://tinfra.dev/guides/generation/). Each kind of source gives different evidence:
 
 [tinfra-diagram:sources]
 
@@ -235,7 +235,7 @@ HTTP is not the only kind of client:
 - **gRPC:** the source is a compiled Protobuf descriptor. Tinfra generates the message types and a client for unary and streaming methods.
 - **Databases:** `tinfra introspect db` starts the database, runs your migrations and reads the resulting tables. The client is small on purpose, to insert and look up rows in a test. It is not an ORM.
 - **Redis and MongoDB:** they have small clients of their own, with nothing to generate.
-- **Browser:** [generate a page model from the running site](/docs/tinfra/guides/browser/) and drive it with Playwright or Puppeteer.
+- **Browser:** [generate a page model from the running site](https://tinfra.dev/guides/browser/) and drive it with Playwright or Puppeteer.
 
 A contract can also be written by hand with a library such as Zod, or skipped. `api.url` and `fetch` are always enough.
 
@@ -279,7 +279,7 @@ await net.survives({
 });
 ```
 
-A shop that charges twice when a reply is lost fails this test. It also fails if the application never used the network it was given, because then nothing was tested. This is the newest part of Tinfra and still a preview. [Test retries and lost responses](https://luqueee.dev/docs/tinfra/guides/network-failures/) has a runnable case.
+A shop that charges twice when a reply is lost fails this test. It also fails if the application never used the network it was given, because then nothing was tested. This is the newest part of Tinfra and still a preview. [Test retries and lost responses](https://tinfra.dev/guides/network-failures/) has a runnable case.
 
 ## Even after `kill -9`
 
@@ -297,4 +297,4 @@ It does not write your tests. `tinfra add .` inspects an existing project withou
 
 Services can also run away from your machine, on a remote Docker host over SSH, or inside a microVM. One of those options is [Nestlet](/projects/nestlet), my own VM runtime, although that adapter is still pinned to one of its earlier versions.
 
-[Read the documentation](https://luqueee.dev/docs/tinfra/) · [Explore the examples](https://luqueee.dev/docs/tinfra/examples/catalog/) · [Read the source](https://github.com/Luqueee/tinfra)
+[Read the documentation](https://tinfra.dev/) · [Explore the examples](https://tinfra.dev/examples/catalog/) · [Read the source](https://github.com/Luqueee/tinfra)

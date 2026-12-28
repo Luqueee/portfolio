@@ -9,7 +9,7 @@ export const tinfraSoftware = {
   description: 'Open-source TypeScript toolkit for integration tests against real services, isolated databases and containers.',
   url: 'https://luqueee.dev/projects/tinfra/',
   codeRepository: 'https://github.com/Luqueee/tinfra',
-  subjectOf: { '@id': 'https://luqueee.dev/docs/tinfra/#article' },
+  subjectOf: { '@id': 'https://tinfra.dev/#article' },
   keywords: ['Integration testing', 'Database isolation', 'HTTP fault injection'],
   programmingLanguage: 'TypeScript',
   runtimePlatform: `Node.js ${release.node}`,
@@ -40,6 +40,8 @@ export const docsLibraries: Record<DocsLibrary, {
   name: string
   repository: string
   software: typeof tinfraSoftware | typeof nestletSoftware
+  /** Set when the docs live on their own site. */
+  url?: string
   /** Languages with their own llms.txt and llms-full.txt, keyed as in `languages` frontmatter. */
   languages?: Record<string, string>
 }> = {
@@ -47,6 +49,7 @@ export const docsLibraries: Record<DocsLibrary, {
     name: 'Tinfra',
     repository: 'https://github.com/Luqueee/tinfra',
     software: tinfraSoftware,
+    url: 'https://tinfra.dev/',
   },
   nestlet: {
     name: 'Nestlet',

@@ -46,7 +46,7 @@ An installed host caps running machines at 4 by default, so keep tests in one fi
 
 ## Nestlet and Tinfra
 
-[Tinfra](/docs/tinfra) wires services and test resources for TypeScript integration tests. It is a separate project; Nestlet works without it, and it works without Nestlet. The published `@tinfra/workspaces` 0.6.1 pins `nestlet` 0.3.0 as a peer dependency and has not been verified with later Nestlet releases, so this guide uses Nestlet alone.
+[Tinfra](https://tinfra.dev/) wires services and test resources for TypeScript integration tests. It is a separate project; Nestlet works without it, and it works without Nestlet. The published `@tinfra/workspaces` 0.6.1 pins `nestlet` 0.3.0 as a peer dependency and has not been verified with later Nestlet releases, so this guide uses Nestlet alone.
 
 ## Related
 
