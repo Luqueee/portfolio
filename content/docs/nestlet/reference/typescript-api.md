@@ -1,14 +1,12 @@
 ---
 title: TypeScript API reference
-description: Every export of the nestlet npm package 0.9.0, with signatures, defaults and error types, taken from its type declarations.
+description: Every export of the nestlet npm package 0.9.1, with signatures, defaults and error types, taken from its type declarations.
 group: SDKs
 order: 42
 languages: [typescript]
 ---
 
-This page is generated from the type declarations published in `nestlet@0.9.0`. For a walkthrough, start with the [TypeScript SDK guide](/docs/nestlet/typescript).
-
-> The 0.9.0 comments say a detached machine does not survive a host restart. That is out of date: [some keep their disk and are listed as stopped](/docs/nestlet/concepts/ownership).
+This page is generated from the type declarations published in `nestlet@0.9.1`. For a walkthrough, start with the [TypeScript SDK guide](/docs/nestlet/typescript).
 
 The package has three entry points. `nestlet` is the main one. `nestlet/machines` exports 52 of the same names for code that only drives machines on a running host. `nestlet/grpc` is the raw protocol client.
 
@@ -16,7 +14,7 @@ The package has three entry points. `nestlet` is the main one. `nestlet/machines
 
 ### createNestletClient
 
-Source: [index.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/index.ts)
+Source: [index.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/index.ts)
 
 Creates a lazy client. Without a socket it owns an embedded runtime, started on first use.
 
@@ -26,7 +24,7 @@ declare function createNestletClient(options?: NestletClientOptions): NestletCli
 
 ### Image
 
-Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/entry.ts), [facade/image.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/image.ts)
+Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/entry.ts), [facade/image.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/image.ts)
 
 The host's verified local OCI image catalog. Handles are host-scoped; `Machine.start` boots one.
 
@@ -74,7 +72,7 @@ interface Image {
 
 ### Machine
 
-Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/entry.ts), [model/core.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/core.ts)
+Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/entry.ts), [model/core.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/core.ts)
 
 Machines on the local managed host, or the host named by `NESTLET_SOCKET`.
 
@@ -188,7 +186,7 @@ interface Machine extends AsyncDisposable {
 
 ### Network
 
-Source: [machine/network.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/network.ts)
+Source: [machine/network.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/network.ts)
 
 Network plans. Addressing is requested at start and validated by the host. No plan is chosen
 by default: a machine without one has no network.
@@ -213,7 +211,7 @@ declare const Network: {
 
 ### Snapshot
 
-Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/entry.ts), [facade/snapshot.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/snapshot.ts)
+Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/entry.ts), [facade/snapshot.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/snapshot.ts)
 
 ```ts
 declare const Snapshot: {
@@ -264,7 +262,7 @@ interface Snapshot {
 
 ### SystemDisk
 
-Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/entry.ts), [facade/system_disk.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/system_disk.ts)
+Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/entry.ts), [facade/system_disk.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/system_disk.ts)
 
 ```ts
 declare const SystemDisk: {
@@ -284,7 +282,7 @@ interface SystemDisk {
 
 ### Volume
 
-Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/entry.ts), [facade/volume.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/volume.ts)
+Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/entry.ts), [facade/volume.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/volume.ts)
 
 ```ts
 declare const Volume: {
@@ -310,7 +308,7 @@ interface Volume {
 
 ### HostSetupError
 
-Source: [host/errors.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/host/errors.ts)
+Source: [host/errors.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/host/errors.ts)
 
 The embedded runtime cannot start or its required artifacts are unavailable.
 
@@ -322,7 +320,7 @@ declare class HostSetupError extends Error {
 
 ### InvalidReferenceError
 
-Source: [machine/errors.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/errors.ts)
+Source: [machine/errors.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/errors.ts)
 
 A reference to an image, disk, machine, volume or snapshot has the wrong kind or is malformed.
 Thrown before any request is sent.
@@ -333,7 +331,7 @@ declare class InvalidReferenceError extends MachineConfigError {}
 
 ### MachineConfigError
 
-Source: [machine/errors.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/errors.ts)
+Source: [machine/errors.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/errors.ts)
 
 The caller's input is invalid. Thrown before any request is sent.
 
@@ -346,7 +344,7 @@ declare class MachineConfigError extends Error {
 
 ### MachineError
 
-Source: [machine/errors.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/errors.ts)
+Source: [machine/errors.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/errors.ts)
 
 The host refused or failed a machine operation. The host's own diagnostic is never exposed,
 except for `buildImage` and `commitMachine`, whose `detail` is the host's diagnostics: Dockerfile
@@ -371,7 +369,7 @@ declare class MachineError extends Error {
 
 ### MachineFailureKind
 
-Source: [machine/errors.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/errors.ts)
+Source: [machine/errors.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/errors.ts)
 
 ```ts
 type MachineFailureKind = 'invalid-argument' | 'not-found' | 'already-exists' | 'failed-precondition' | 'resource-exhausted' | 'deadline-exceeded' | 'unavailable' | 'incompatible-snapshot' | 'volume-in-use' | 'network-unavailable' | 'network-timeout' | 'address-in-use' | 'bridge-not-approved' | 'unsupported-for-image-machines' | 'restart-unsupported' | 'image-verification-failed' | 'image-in-use' | 'registry-not-permitted' | 'registry-denied' | 'image-not-found-in-registry' | 'file-not-found' | 'path-escape' | 'file-too-large' | 'unsupported-capability' | 'build-failed' | 'build-context-invalid' | 'commit-failed' | 'internal';
@@ -379,7 +377,7 @@ type MachineFailureKind = 'invalid-argument' | 'not-found' | 'already-exists' | 
 
 ### UnsupportedHostError
 
-Source: [machine/errors.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/errors.ts)
+Source: [machine/errors.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/errors.ts)
 
 The host runs without the `system` configuration and does not serve machines.
 
@@ -393,7 +391,7 @@ declare class UnsupportedHostError extends Error {
 
 ### BuildCapabilities
 
-Source: [model/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/build.ts)
+Source: [model/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/build.ts)
 
 What the host reports about builds.
 
@@ -403,7 +401,7 @@ type BuildCapabilities = Pick<HostCapabilities, 'build' | 'buildNetworks' | 'max
 
 ### BuildClient
 
-Source: [model/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/build.ts)
+Source: [model/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/build.ts)
 
 The image build operation of `MachineClient`.
 
@@ -420,7 +418,7 @@ interface BuildClient {
 
 ### BuildOptions
 
-Source: [model/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/build.ts)
+Source: [model/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/build.ts)
 
 ```ts
 interface BuildOptions {
@@ -448,7 +446,7 @@ interface BuildOptions {
 
 ### BuildRequest
 
-Source: [model/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/build.ts)
+Source: [model/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/build.ts)
 
 ```ts
 interface BuildRequest extends BuildOptions {
@@ -461,7 +459,7 @@ interface BuildRequest extends BuildOptions {
 
 ### BuiltImage
 
-Source: [facade/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/build.ts)
+Source: [facade/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/build.ts)
 
 The image a build produced and how the build went.
 
@@ -493,7 +491,7 @@ interface BuiltImage {
 
 ### ByteSize
 
-Exported from `nestlet/machines`. Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/options.ts)
+Exported from `nestlet/machines`. Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/options.ts)
 
 Bytes as a number or bigint, or a string like `"512MiB"` or `"2GB"` (`B`, `KB`..`TB`, `KiB`..`TiB`).
 
@@ -503,7 +501,7 @@ type ByteSize = number | bigint | string;
 
 ### CreateMachineOptions
 
-Source: [model/workload.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/workload.ts)
+Source: [model/workload.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/workload.ts)
 
 Machine creation fields accepted by the host. Exactly one image or disk source is required.
 
@@ -534,9 +532,9 @@ interface CreateMachineOptions {
   readonly guestTcpPort?: number;
   readonly lease?: boolean;
   /**
-   * The host keeps the machine until it is deleted (`destroy`, `deleteMachine`) or the host stops; closing the
-   * client or abandoning the handle leaves it running, and it does not survive a host restart. Cannot be
-   * combined with `lease`.
+   * The host keeps the machine until it is deleted (`destroy`, `deleteMachine`); closing the client or
+   * abandoning the handle leaves it running. When the host stops, an image machine without volumes or a
+   * bridge keeps its disks and the next host lists it as stopped. Cannot be combined with `lease`.
    */
   readonly detached?: boolean;
 }
@@ -544,7 +542,7 @@ interface CreateMachineOptions {
 
 ### DockerfileOptions
 
-Source: [model/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/build.ts)
+Source: [model/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/build.ts)
 
 ```ts
 interface DockerfileOptions {
@@ -555,7 +553,7 @@ interface DockerfileOptions {
 
 ### DockerfilePlan
 
-Source: [model/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/build.ts)
+Source: [model/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/build.ts)
 
 ```ts
 interface DockerfilePlan {
@@ -565,7 +563,7 @@ interface DockerfilePlan {
 
 ### ExecOptions
 
-Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/options.ts)
+Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/options.ts)
 
 ```ts
 interface ExecOptions {
@@ -578,7 +576,7 @@ interface ExecOptions {
 
 ### ExecResult
 
-Source: [facade/exec.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/exec.ts)
+Source: [facade/exec.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/exec.ts)
 
 How a command ended and what it wrote.
 
@@ -601,7 +599,7 @@ interface ExecResult {
 
 ### FileCapabilities
 
-Source: [model/files.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/files.ts)
+Source: [model/files.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/files.ts)
 
 What the host reports about file transfer: `MachineFiles` can be used up to `maxFileBytes`.
 
@@ -611,7 +609,7 @@ type FileCapabilities = Pick<HostCapabilities, 'files' | 'maxFileBytes'>;
 
 ### FileReadOptions
 
-Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/options.ts)
+Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/options.ts)
 
 ```ts
 interface FileReadOptions {
@@ -622,7 +620,7 @@ interface FileReadOptions {
 
 ### FileWriteOptions
 
-Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/options.ts)
+Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/options.ts)
 
 ```ts
 interface FileWriteOptions {
@@ -633,7 +631,7 @@ interface FileWriteOptions {
 
 ### FileWriteResult
 
-Source: [facade/files.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/files.ts)
+Source: [facade/files.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/files.ts)
 
 What a file write stored.
 
@@ -646,7 +644,7 @@ interface FileWriteResult {
 
 ### ForkOptions
 
-Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/options.ts)
+Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/options.ts)
 
 ```ts
 interface ForkOptions {
@@ -673,7 +671,7 @@ interface ForkOptions {
 
 ### HostCapabilities
 
-Source: [facade/capabilities.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/capabilities.ts)
+Source: [facade/capabilities.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/capabilities.ts)
 
 What the host reports it can do.
 
@@ -741,7 +739,7 @@ interface HostCapabilities {
 
 ### ImageDetail
 
-Source: [facade/image.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/image.ts)
+Source: [facade/image.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/image.ts)
 
 An image with its layers and its config.
 
@@ -758,7 +756,7 @@ interface ImageDetail {
 
 ### ImageLayer
 
-Source: [facade/image.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/image.ts)
+Source: [facade/image.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/image.ts)
 
 One layer of an image.
 
@@ -775,7 +773,7 @@ interface ImageLayer {
 
 ### ImageOptions
 
-Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/options.ts)
+Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/options.ts)
 
 ```ts
 interface ImageOptions {
@@ -786,7 +784,7 @@ interface ImageOptions {
 
 ### ImagePlan
 
-Source: [model/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/build.ts)
+Source: [model/build.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/build.ts)
 
 An immutable build plan; nothing is read or sent until `build`.
 
@@ -805,7 +803,7 @@ interface ImagePlan {
 
 ### ImageReference
 
-Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/entry.ts)
+Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/entry.ts)
 
 A local image named by tag or digest, as `Machine.start({ image: 'app:latest' })`. A bare
 string given to `Machine.start` is always a system disk id.
@@ -818,7 +816,7 @@ interface ImageReference {
 
 ### LoadImageOptions
 
-Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/options.ts)
+Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/options.ts)
 
 ```ts
 interface LoadImageOptions {
@@ -831,7 +829,7 @@ interface LoadImageOptions {
 
 ### MachineBuilder
 
-Source: [machine/builder.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/builder.ts)
+Source: [machine/builder.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/builder.ts)
 
 Boots a machine from a sealed system disk, a local image or a disk snapshot: exactly one.
 
@@ -888,7 +886,7 @@ interface MachineBuilder {
 
 ### MachineClient
 
-Source: [model/client.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/client.ts)
+Source: [model/client.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/client.ts)
 
 ```ts
 interface MachineClient extends BuildClient {
@@ -985,7 +983,7 @@ interface MachineClient extends BuildClient {
 
 ### MachineFiles
 
-Source: [machine/api.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/api.ts)
+Source: [machine/api.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/api.ts)
 
 ```ts
 interface MachineFiles {
@@ -1000,7 +998,7 @@ interface MachineFiles {
 
 ### MachineForward
 
-Source: [facade/network.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/network.ts)
+Source: [facade/network.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/network.ts)
 
 Where a forward is published: always the host's IPv4 loopback address. The endpoint is
 allocated before the machine starts and only reported once the VM has started with it; it
@@ -1019,7 +1017,7 @@ interface MachineForward {
 
 ### MachineMount
 
-Source: [facade/volume.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/volume.ts)
+Source: [facade/volume.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/volume.ts)
 
 A volume mounted in a machine at a guest path.
 
@@ -1040,7 +1038,7 @@ interface MachineMount {
 
 ### MachineNetwork
 
-Source: [facade/network.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/network.ts)
+Source: [facade/network.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/network.ts)
 
 The latest guest observation of a machine's network. Address, prefix, gateway and DNS are set
 only when the state is `configured`; in every other state they are absent, never the old
@@ -1074,7 +1072,7 @@ interface MachineNetwork {
 
 ### MachineObserver
 
-Source: [model/core.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/core.ts)
+Source: [model/core.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/core.ts)
 
 A read-only view of a machine by id. It owns nothing: closing the client or reading it never changes the machine.
 
@@ -1103,7 +1101,7 @@ interface MachineObserver {
 
 ### MachineProcess
 
-Source: [model/process.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/process.ts)
+Source: [model/process.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/process.ts)
 
 One process of a running machine. Its lifetime is its stream: `kill()`, an abort, closing the
 client, and stopping, restarting or destroying the machine end it. Read `stdout` and `stderr`
@@ -1127,7 +1125,7 @@ interface MachineProcess extends AsyncDisposable {
 
 ### MachineState
 
-Source: [facade/machine.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/machine.ts)
+Source: [facade/machine.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/machine.ts)
 
 The last state the host reported for a machine.
 
@@ -1137,7 +1135,7 @@ type MachineState = "running" | "stopped" | "destroyed" | "cleanup-failed";
 
 ### MountOptions
 
-Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/options.ts)
+Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/options.ts)
 
 How one volume is mounted.
 
@@ -1154,7 +1152,7 @@ interface MountOptions {
 
 ### NestletClient
 
-Source: [model/client.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/client.ts)
+Source: [model/client.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/client.ts)
 
 ```ts
 interface NestletClient {
@@ -1166,7 +1164,7 @@ interface NestletClient {
 
 ### NestletClientOptions
 
-Source: [model/core.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/core.ts)
+Source: [model/core.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/core.ts)
 
 A socket to an external host. Without one, the client owns an embedded runtime, to which the
 other options apply.
@@ -1190,7 +1188,7 @@ interface NestletClientOptions {
 
 ### NetworkInput
 
-Source: [machine/plans.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/plans.ts)
+Source: [machine/plans.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/plans.ts)
 
 A plan, or 'dhcp': the default bridge with DHCP, never NAT.
 
@@ -1200,7 +1198,7 @@ type NetworkInput = NetworkPlan | 'dhcp';
 
 ### NetworkPlan
 
-Source: [machine/plans.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/plans.ts)
+Source: [machine/plans.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/plans.ts)
 
 A network attachment plan from `Network`. Describes the attachment; nothing happens until
 start, and the addressing is only requested: `Machine.network` reports what the guest confirmed.
@@ -1225,7 +1223,7 @@ type NetworkPlan = {
 
 ### NetworkState
 
-Source: [facade/network.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/network.ts)
+Source: [facade/network.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/network.ts)
 
 `configuring`: no address yet. `configured`: the guest confirmed one. `lost`: it had one and
 lost it. `unknown`: the guest cannot be asked.
@@ -1236,7 +1234,7 @@ type NetworkState = "configuring" | "configured" | "lost" | "unknown";
 
 ### ProcessExit
 
-Source: [model/process.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/process.ts)
+Source: [model/process.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/process.ts)
 
 How a process ended: one of the two is set.
 
@@ -1250,7 +1248,7 @@ interface ProcessExit {
 
 ### ProcessInput
 
-Source: [model/process.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/process.ts)
+Source: [model/process.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/process.ts)
 
 ```ts
 interface ProcessInput {
@@ -1263,7 +1261,7 @@ interface ProcessInput {
 
 ### ProcessOptions
 
-Source: [model/process.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/process.ts)
+Source: [model/process.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/process.ts)
 
 ```ts
 interface ProcessOptions {
@@ -1302,7 +1300,7 @@ interface ProcessOptions {
 
 ### PruneReport
 
-Source: [facade/image.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/image.ts)
+Source: [facade/image.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/image.ts)
 
 What an image prune deleted.
 
@@ -1317,7 +1315,7 @@ interface PruneReport {
 
 ### PullImageOptions
 
-Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/options.ts)
+Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/options.ts)
 
 ```ts
 interface PullImageOptions {
@@ -1330,7 +1328,7 @@ interface PullImageOptions {
 
 ### RemoveReport
 
-Source: [facade/image.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/image.ts)
+Source: [facade/image.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/image.ts)
 
 What an image removal deleted.
 
@@ -1345,7 +1343,7 @@ interface RemoveReport {
 
 ### RestartOptions
 
-Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/options.ts)
+Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/options.ts)
 
 ```ts
 interface RestartOptions {
@@ -1358,7 +1356,7 @@ interface RestartOptions {
 
 ### RestoreOptions
 
-Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/options.ts)
+Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/options.ts)
 
 ```ts
 interface RestoreOptions {
@@ -1371,7 +1369,7 @@ interface RestoreOptions {
 
 ### RestoreReport
 
-Source: [facade/snapshot.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/snapshot.ts)
+Source: [facade/snapshot.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/snapshot.ts)
 
 A machine restored from a snapshot and what it still shares with its source.
 
@@ -1390,7 +1388,7 @@ interface RestoreReport {
 
 ### SnapshotOptions
 
-Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/options.ts)
+Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/options.ts)
 
 ```ts
 interface SnapshotOptions {
@@ -1412,7 +1410,7 @@ interface SnapshotOptions {
 
 ### SnapshotReference
 
-Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/entry.ts)
+Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/entry.ts)
 
 A disk snapshot, or its name, as `Machine.start({ snapshot: 'ready' })`.
 
@@ -1424,7 +1422,7 @@ interface SnapshotReference {
 
 ### StartOptions
 
-Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/entry.ts)
+Source: [entry.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/entry.ts)
 
 What `Machine.start` accepts; the same defaults and checks as the builder.
 
@@ -1450,7 +1448,7 @@ interface StartOptions {
 
 ### StaticIpv4
 
-Source: [machine/plans.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/plans.ts)
+Source: [machine/plans.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/plans.ts)
 
 The guest applies this configuration without DHCP.
 
@@ -1467,7 +1465,7 @@ interface StaticIpv4 {
 
 ### SystemDiskSource
 
-Source: [model/client.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/client.ts)
+Source: [model/client.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/client.ts)
 
 ```ts
 interface SystemDiskSource {
@@ -1479,7 +1477,7 @@ interface SystemDiskSource {
 
 ### TerminalSize
 
-Source: [model/process.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/process.ts)
+Source: [model/process.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/process.ts)
 
 A terminal size.
 
@@ -1492,7 +1490,7 @@ interface TerminalSize {
 
 ### VolumeCheckpointMode
 
-Source: [facade/volume.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/facade/volume.ts)
+Source: [facade/volume.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/facade/volume.ts)
 
 How a snapshot or fork treats the directories its machine has mounted.
 
@@ -1502,7 +1500,7 @@ type VolumeCheckpointMode = "shared" | "copy";
 
 ### VolumeOptions
 
-Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/machine/options.ts)
+Source: [machine/options.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/machine/options.ts)
 
 Options of `createVolume`.
 
@@ -1518,7 +1516,7 @@ interface VolumeOptions {
 
 ### WorkloadOptions
 
-Source: [model/workload.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/workload.ts)
+Source: [model/workload.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/workload.ts)
 
 The generated protocol carries these workload fields without SDK-side policy.
 
@@ -1539,7 +1537,7 @@ interface WorkloadOptions {
 
 ### WorkloadStatus
 
-Source: [model/workload.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/model/workload.ts)
+Source: [model/workload.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/model/workload.ts)
 
 ```ts
 interface WorkloadStatus {
@@ -1556,7 +1554,7 @@ interface WorkloadStatus {
 
 ## nestlet/grpc
 
-`createMachineGrpcClient` returns a [Connect](https://connectrpc.com/) client of the host's machine service over its Unix socket. The entry point also exports 196 generated Protocol Buffers messages, enums and schemas. Source: [grpc.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.0/sdks/typescript/src/grpc.ts)
+`createMachineGrpcClient` returns a [Connect](https://connectrpc.com/) client of the host's machine service over its Unix socket. The entry point also exports 196 generated Protocol Buffers messages, enums and schemas. Source: [grpc.ts](https://github.com/Luqueee/nestlet/blob/sdks/typescript/v0.9.1/sdks/typescript/src/grpc.ts)
 
 ```ts
 declare function createMachineGrpcClient(socketPath: string): Client<typeof MachineService>;
