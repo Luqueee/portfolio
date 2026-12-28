@@ -33,20 +33,22 @@ The guest has the host's architecture, so do not pick an image or a binary for a
 
 ## 3. Choose an SDK
 
-Use the SDK of the project you are working in. The packages are `nestlet` on npm and PyPI, and the Go module `github.com/Luqueee/nestlet/sdks/go`, imported as `github.com/Luqueee/nestlet/sdks/go/src`. Pin version {{nestletSdkVersion}}. Without a project, use the CLI.
+Use the SDK of the project you are working in. The packages are `nestlet` on npm and PyPI, and the Go module `github.com/Luqueee/nestlet/sdks/go`, imported as `github.com/Luqueee/nestlet/sdks/go/src`. Without a project, use the CLI.
 
 ```sh title="Terminal" tab="TypeScript"
-npm install nestlet@{{nestletSdkVersion}}
+npm install nestlet
 ```
 
 ```sh title="Terminal" tab="Python"
-pip install nestlet=={{nestletSdkVersion}}
+pip install nestlet
 ```
 
 ```sh title="Terminal" tab="Go"
 go mod init example
-go get github.com/Luqueee/nestlet/sdks/go/src@v{{nestletSdkVersion}}
+go get github.com/Luqueee/nestlet/sdks/go/src
 ```
+
+Before 1.0 a minor release can break the API, so pin the version you installed: use `npm install --save-exact nestlet` for TypeScript, or write `nestlet==X.Y.Z` with the number `pip show nestlet` prints into the Python project's requirements. Go records it in `go.mod`. The [changelog](/docs/nestlet/changelog) lists what changed.
 
 ## 4. Select the runtime
 

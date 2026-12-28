@@ -32,23 +32,23 @@ If `/dev/kvm` exists but is not accessible, add yourself to the `kvm` group with
 TypeScript needs Node.js 24 or later. Python needs 3.11 or later. Go needs 1.26 or later.
 
 ```sh title="Terminal" tab="TypeScript"
-npm install nestlet@{{nestletSdkVersion}}
+npm install nestlet
 ```
 
 ```sh title="Terminal" tab="Python"
-pip install nestlet=={{nestletSdkVersion}}
+pip install nestlet
 ```
 
 ```sh title="Terminal" tab="Go"
 go mod init example
-go get github.com/Luqueee/nestlet/sdks/go/src@v{{nestletSdkVersion}}
+go get github.com/Luqueee/nestlet/sdks/go/src
 ```
 
-The published SDK version is {{nestletSdkVersion}}, and it brings engine {{nestletEngineVersion}}. Pin the exact version: before 1.0, a minor release can break compatibility.
+Before 1.0, a minor release can break compatibility, so pin the version you install; the [changelog](/docs/nestlet/changelog) lists what changed.
 
 ## Install the binaries
 
-The installer downloads `nestlet` and `nestletd` from the latest release. The current host and CLI version is {{nestletHostVersion}}.
+The installer downloads `nestlet` and `nestletd` from the latest release.
 
 ```sh title="Terminal" tab="Linux"
 curl -fsSL https://github.com/Luqueee/nestlet/releases/latest/download/install.sh | sh
@@ -67,7 +67,9 @@ The script checks each archive against the release's SHA-256 and installs nothin
 To confirm that GitHub Actions built a release from the Nestlet repository, download the archive and verify its build provenance with the GitHub CLI. On macOS the file name ends in `-aarch64-macos.tar.gz`:
 
 ```sh title="Terminal"
-version={{nestletHostVersion}}
+# The latest release. To verify another one, set version=X.Y.Z instead.
+version=$(curl -fsSLo /dev/null -w '%{url_effective}' https://github.com/Luqueee/nestlet/releases/latest)
+version=${version##*/v}
 f="nestlet-${version}-x86_64-linux-musl.tar.gz"
 curl -fsSLO "https://github.com/Luqueee/nestlet/releases/download/v${version}/$f"
 gh attestation verify "$f" --repo Luqueee/nestlet
@@ -100,7 +102,7 @@ You need an Apple Silicon Mac and host 0.7.3 or later. One Mac has been tested: 
 
 ```console title="Terminal"
 $ nestlet daemon install
-nestlet daemon install (nestlet 0.7.3)
+nestlet daemon install (nestlet X.Y.Z)
 ok       program and guest files verified
 ok       host running, and at each login: /Users/you/Library/LaunchAgents/dev.nestlet.nestletd.plist
 ok       socket, NESTLET_SOCKET for the SDKs: /Users/you/.local/state/nestlet/run/host.sock

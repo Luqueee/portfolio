@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import release from '../src/data/nestlet-release.json'
 
 const origin = 'https://luqueee.dev'
 const path = (relative: string) => new URL(`../${relative}`, import.meta.url).pathname
@@ -74,14 +73,16 @@ test('each language has its own index of the pages that apply to it', () => {
   }
 })
 
-test('pinned Nestlet versions are the released ones', () => {
-  for (const file of outputs) {
-    for (const [mention, found] of read(file).matchAll(/(?:\bnestlet(?:@|==)|nestlet\/sdks\/go(?:\/src)?@v)(\d+\.\d+\.\d+)/g)) {
-      assert.equal(found, release.sdk, `${file}: outdated ${mention}`)
-    }
-    for (const [mention, found] of read(file).matchAll(/@nestlet\/engine-linux-x64@(\d+\.\d+\.\d+)/g)) {
-      assert.equal(found, release.engine, `${file}: outdated ${mention}`)
-    }
+// The changelog and the generated API references name versions; guides must not go stale.
+test('guides do not pin a Nestlet version', () => {
+  const generated = /(?:^|\/)(?:changelog|(?:typescript|python|go)-api)\.md$/
+  const guides = [
+    ...pages.filter(({ file }) => !generated.test(file)).map(({ file }) => `content/docs/nestlet/${file}`),
+    'content/llms/nestlet.md',
+    ...readdirSync(path('content/demos')).filter((id) => id.startsWith('nestlet-')).map((id) => `content/demos/${id}/demo.json`),
+  ]
+  for (const file of guides) {
+    assert.doesNotMatch(read(file), /\bnestlet(?:@|==)\d|nestlet\/sdks\/go(?:\/src)?@v\d|\{\{nestlet/, `${file}: pinned Nestlet version`)
   }
 })
 

@@ -124,20 +124,22 @@ The Vite docs plugin fails the build on invalid frontmatter, a duplicate `order`
 
 ### Nestlet docs
 
-- Versions come from `src/data/nestlet-release.json`; write `{{nestletSdkVersion}}`, `{{nestletHostVersion}}` or `{{nestletEngineVersion}}` in pages.
+- Guides do not state the current version: install commands are unpinned and point to the changelog. Write only fixed minimums, such as "host 0.7.6 or later". `src/data/nestlet-release.json` sets the version of the reference pages, the example checks and the structured data.
+- `content/docs/nestlet/changelog.md` is generated from the GitHub releases of `Luqueee/nestlet`: stable `v*` tags are the host and CLI, `sdks/typescript/v*` tags the SDKs. `.github/workflows/nestlet-changelog.yml` regenerates it hourly (or on manual dispatch) and commits to `main` when it changed; edit release notes, not the page. GitHub disables scheduled workflows after 60 days without repository activity.
 - Each example has one source under `content/examples/nestlet/<id>/`. An empty fence with `src="nestlet/<id>/<file>"` (and optionally `lines="4-12"`) includes it.
 - Consecutive fences with `tab="TypeScript"`, `"Python"`, `"Go"`, `"CLI"` (or `"Linux"`, `"macOS"`, `"Windows"`) render as one tab group.
 - `languages: [typescript, python, go, cli]` in the frontmatter lists a page in those `docs/nestlet/<language>/llms.txt` indexes; omit it for pages every language needs.
 - `[nestlet-demo:<id>]` on its own line renders `content/demos/nestlet-<id>/demo.json`. Its line ranges point into the examples, so recheck them after editing one.
 
 ```sh
+bun scripts/nestlet-changelog.ts            # regenerate the changelog (GITHUB_TOKEN optional)
 bun scripts/nestlet-reference.ts            # regenerate the four reference pages from the published packages
 bun scripts/nestlet-reference.ts --check    # fail when they are outdated (CI)
 bun scripts/check-nestlet-examples.ts       # type-check and compile every example (CI)
 bun scripts/check-nestlet-examples.ts --run # also run them: needs KVM, never run in CI
 ```
 
-The first three need network access, npm, Python 3.11 or later and Go. After a release, change `src/data/nestlet-release.json`, regenerate the reference and run the examples.
+All but the changelog also need npm, Python 3.11 or later and Go; all need network access. After a release, change `src/data/nestlet-release.json`, regenerate the reference and run the examples.
 
 ### Measuring discovery
 

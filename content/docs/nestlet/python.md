@@ -12,7 +12,7 @@ The `nestlet` package on PyPI starts a Linux virtual machine from an asyncio pro
 ## Install
 
 ```sh title="Terminal"
-pip install nestlet=={{nestletSdkVersion}}
+pip install nestlet
 ```
 
 It needs Python 3.11 or later.
@@ -96,6 +96,6 @@ Durations are seconds. If the program is killed, an embedded engine ends with it
 
 ## Reference
 
-The [Python API reference](/docs/nestlet/reference/python-api) lists the full API of version {{nestletSdkVersion}}.
+The [Python API reference](/docs/nestlet/reference/python-api) lists the full API.
 
 Guides with this language in a tab: [run a command](/docs/nestlet/guides/run-command), [web server](/docs/nestlet/web-server), [files](/docs/nestlet/guides/files), [integration tests](/docs/nestlet/guides/integration-tests). Also see [who destroys a machine](/docs/nestlet/concepts/ownership) and [errors](/docs/nestlet/reference/errors).

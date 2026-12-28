@@ -15,16 +15,16 @@
   ],
   "commands": {
     "TypeScript": [
-      "npm install nestlet@{{nestletSdkVersion}}",
+      "npm install nestlet",
       "node main.mts"
     ],
     "Python": [
-      "pip install nestlet=={{nestletSdkVersion}}",
+      "pip install nestlet",
       "python main.py"
     ],
     "Go": [
       "go mod init example",
-      "go get github.com/Luqueee/nestlet/sdks/go/src@v{{nestletSdkVersion}}",
+      "go get github.com/Luqueee/nestlet/sdks/go/src",
       "go run main.go"
     ],
     "CLI": [
