@@ -49,9 +49,9 @@ sh main.sh
 
 The volume file is on your computer, the machine disk file came back with the snapshot, and the snapshot has no volume data. [Storage](/docs/nestlet/concepts/storage) compares what survives what.
 
-## Keep one client open
+## Volume lifetime
 
-A volume created with the SDK belongs to the runtime that created it. With the embedded engine, the top-level TypeScript `Volume` class closes its runtime when no machine or snapshot is held, and the volume is forgotten: `Volume.create` followed by `Volume.open` fails with `not-found` in SDK {{nestletSdkVersion}}. Use `createNestletClient()` and its `machines.createVolume`, and keep the client open while you use the volume. In Python, use one `nestlet.connect()` block. In Go, use one `Connect` client.
+A volume created with the SDK belongs to the runtime that created it. With the embedded engine, the top-level TypeScript `Volume` class keeps the runtime open while a volume is registered. Once you remove the last one and nothing else is in use, the runtime closes and deletes the directory it created, so give a `path` to keep the files. A registered volume alone does not keep your program from exiting, and it is forgotten when the program exits. In Python, use one `nestlet.connect()` block. In Go, use one `Connect` client.
 
 ## Mount options
 
@@ -63,7 +63,7 @@ nestlet run --rm --volume docs-data:/data alpine ls /data
 nestlet volume rm docs-data
 ```
 
-Removing a volume only unregisters it. A directory you gave with `--path` is left alone.
+Removing a volume only unregisters it and leaves its directory in place. A directory you gave with `--path`, or `path` in an SDK, is never deleted. A directory the embedded engine created is deleted when its runtime closes.
 
 ## Limits
 

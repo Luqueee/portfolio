@@ -12,9 +12,6 @@ import { dirname, join, relative } from 'node:path'
 import ts from 'typescript'
 import release from '../src/data/nestlet-release.json'
 
-// shortcut: corrects a comment in the 0.9.0 packages; remove it when an SDK release carries the fixed comment.
-const detachedNote = '> The 0.9.0 comments say a detached machine does not survive a host restart. That is out of date: [some keep their disk and are listed as stopped](/docs/nestlet/concepts/ownership).'
-
 const root = dirname(import.meta.dirname)
 const temporary = mkdtempSync(join(tmpdir(), 'nestlet-reference-'))
 const repository = 'https://github.com/Luqueee/nestlet'
@@ -124,7 +121,6 @@ function typescriptPage() {
     group: 'SDKs', order: 42, language: 'typescript',
   }, blocks(
     `This page is generated from the type declarations published in \`nestlet@${release.sdk}\`. For a walkthrough, start with the [TypeScript SDK guide](/docs/nestlet/typescript).`,
-    detachedNote,
     `The package has three entry points. \`nestlet\` is the main one. \`nestlet/machines\` exports ${machines!.length} of the same names for code that only drives machines on a running host. \`nestlet/grpc\` is the raw protocol client.`,
     section('Entry points', all.filter((symbol) => isValue(symbol) && !isError(symbol.name))),
     section('Errors', all.filter((symbol) => isError(symbol.name))),
@@ -212,7 +208,6 @@ function goPage() {
     group: 'SDKs', order: 51, language: 'go',
   }, blocks(
     `This page is generated from the module \`github.com/Luqueee/nestlet/sdks/go@v${release.sdk}\`. The package is \`github.com/Luqueee/nestlet/sdks/go/src\`, named \`nestlet\`. For a walkthrough, start with the [Go SDK guide](/docs/nestlet/go).`,
-    detachedNote,
     comment(api.doc),
     '## Functions',
     ...api.functions.map((item) => entry('###', `func ${item.name}`, item)),

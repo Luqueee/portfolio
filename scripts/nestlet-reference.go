@@ -123,7 +123,7 @@ func main() {
 		types = append(types, entry)
 	}
 	check(json.NewEncoder(os.Stdout).Encode(map[string]any{
-		"doc": string(main.pkg.Markdown(main.pkg.Doc)), "constants": constants, "variables": variables,
+		"doc": docLink.ReplaceAllString(string(main.pkg.Markdown(main.pkg.Doc)), "$1"), "constants": constants, "variables": variables,
 		"functions": functions, "types": types,
 	}))
 }

@@ -20,8 +20,6 @@ Use the embedded engine when your program runs on Linux x86-64 and its machines 
 | Image builds and `commit` | No | When `host.json` configures a build disk |
 | Version | Engine {{nestletEngineVersion}} | Host {{nestletHostVersion}} |
 
-Host releases after 0.7.4 added `nestlet cp`, `nestlet update` on macOS and Windows and a fuller `/proc` and `/dev` in `exec`. The embedded engine does not include those yet.
-
 ## How each SDK picks
 
 The rules differ by language, so set the choice explicitly when it matters.
