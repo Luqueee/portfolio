@@ -3,9 +3,8 @@ import { flushSync } from 'react-dom'
 import type { ComponentProps } from 'react'
 import type { ExtraProps } from 'react-markdown'
 import { trackEvent } from '../../lib/analytics'
-import { fenceAttribute, tabKind } from '../../lib/fences'
 import { chooseTab, useTabChoice } from '../../lib/tab-choice'
-import { CodeFigure, readPre } from './code-block'
+import { CodeFigure, fenceAttribute, readPre } from './code-figure'
 
 type MarkdownNode = { type: string; meta?: string | null; children?: MarkdownNode[]; data?: object }
 
@@ -29,7 +28,7 @@ export function remarkCodeTabs() {
 }
 
 /** The `div` override that goes with `remarkCodeTabs`. */
-export function DocsDiv({ node, ...props }: ExtraProps & ComponentProps<'div'>) {
+export function TabsDiv({ node, ...props }: ExtraProps & ComponentProps<'div'>) {
   if (!node?.properties.dataTabs) return <div {...props} />
   const tabs = node.children.flatMap((child) => {
     if (child.type !== 'element') return []
@@ -40,22 +39,21 @@ export function DocsDiv({ node, ...props }: ExtraProps & ComponentProps<'div'>) 
   return <CodeTabs tabs={tabs} />
 }
 
-export type CodeTab = { name: string; label: string; source: string; language?: string; marked?: Set<number> }
+type CodeTab = { name: string; label: string; source: string; language?: string }
 
 /** Without JavaScript every variant is on the page; the tab list only appears once it works. */
-export function CodeTabs({ tabs }: { tabs: CodeTab[] }) {
+function CodeTabs({ tabs }: { tabs: CodeTab[] }) {
   const id = useId()
-  const kind = tabKind(tabs[0].name)
-  const choice = useTabChoice(kind)
+  const choice = useTabChoice()
   const ready = choice !== undefined
   const active = Math.max(0, tabs.findIndex((tab) => tab.name === choice))
 
   function select(index: number, button: HTMLElement) {
     const top = button.getBoundingClientRect().top
-    flushSync(() => chooseTab(kind, tabs[index].name))
+    flushSync(() => chooseTab(tabs[index].name))
     // Other groups change height too; keep the pressed tab where it was.
     window.scrollBy({ top: button.getBoundingClientRect().top - top, behavior: 'instant' })
-    if (kind === 'language') trackEvent('Docs language', { language: tabs[index].name })
+    trackEvent('Code language', { language: tabs[index].name })
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
@@ -68,9 +66,9 @@ export function CodeTabs({ tabs }: { tabs: CodeTab[] }) {
   }
 
   return (
-    <div className="docs-tabset">
+    <div className="code-tabset">
       {ready && (
-        <div role="tablist" aria-label={kind === 'os' ? 'Operating system' : 'Language'}>
+        <div role="tablist" aria-label="Language">
           {tabs.map((tab, index) => (
             <button key={tab.name} type="button" role="tab" id={`${id}tab${index}`} aria-controls={`${id}panel${index}`}
               aria-selected={index === active} tabIndex={index === active ? 0 : -1}
@@ -80,7 +78,7 @@ export function CodeTabs({ tabs }: { tabs: CodeTab[] }) {
       )}
       {tabs.map((tab, index) => (
         <div key={tab.name} {...(ready ? { role: 'tabpanel', id: `${id}panel${index}`, 'aria-labelledby': `${id}tab${index}`, hidden: index !== active } : {})}>
-          <CodeFigure source={tab.source} language={tab.language} marked={tab.marked}
+          <CodeFigure source={tab.source} language={tab.language}
             label={ready || tab.label === tab.name ? tab.label : `${tab.name} · ${tab.label}`} />
         </div>
       ))}

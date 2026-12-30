@@ -4,7 +4,6 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { test } from 'node:test'
 
 const origin = 'https://luqueee.dev'
-const release = JSON.parse(readFileSync(new URL('../src/data/tinfra-release.json', import.meta.url), 'utf8'))
 const dist = new URL('../dist/', import.meta.url).pathname
 assert.ok(existsSync(`${dist}llms.txt`), 'Run `bun run build` before these tests')
 
@@ -106,39 +105,18 @@ test('every image has an alt attribute and every JSON-LD item a type', () => {
   }
 })
 
-test('every library has an llms.txt that lists all of its pages', () => {
-  const root = read('llms.txt')
-  for (const { url, file } of pages) {
-    const library = /^docs\/([^/]+)\//.exec(file)?.[1]
-    if (!library) continue
-    assert.ok(root.includes(`](${origin}/docs/${library}/llms.txt)`), `llms.txt misses the ${library} index`)
-    assert.ok(read(`docs/${library}/llms.txt`).includes(`](${url}index.md)`), `docs/${library}/llms.txt misses ${url}`)
-    assert.ok(read(`docs/${library}/llms-full.txt`).includes(`Source: ${url}`), `docs/${library}/llms-full.txt misses ${url}`)
-  }
-})
-
-test('demos are expanded and public installation commands do not pin Tinfra', () => {
+test('public installation commands do not pin Tinfra', () => {
   for (const file of [...markdown, ...pages.map(({ file }) => file)]) {
     const text = read(file)
-    assert.doesNotMatch(text, /\[tinfra-demo:|\{\{tinfra/, `${file}: marker or placeholder left in output`)
     assert.doesNotMatch(text, /\b(?:npm|pnpm|bun|yarn) (?:install|i|add)\b[^\n]*?\s['"]?(?:@tinfra\/[\w-]+|tinfra)@/, `${file}: pinned Tinfra package`)
   }
 })
 
-test('Tinfra docs are not published here', () => {
-  assert.deepEqual(files.filter((file) => file.startsWith('docs/tinfra')), [])
+test('library docs are not published here', () => {
+  assert.deepEqual(files.filter((file) => file.startsWith('docs')), [])
   for (const file of [...markdown, ...pages.map(({ file }) => file), 'sitemap.xml']) {
-    assert.doesNotMatch(read(file), /(?:luqueee\.dev|href="|\]\()\/docs\/tinfra/, `${file}: link to the old Tinfra docs`)
+    assert.doesNotMatch(read(file), /(?:luqueee\.dev|href="|\]\()\/docs\//, `${file}: link to the old docs`)
   }
-})
-
-test('Tinfra has one software identity with the released version', () => {
-  const data = (file: string) => JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(read(file))![1])
-  const id = `${origin}/projects/tinfra/#code`
-  const software = data('projects/tinfra/index.html').find((item: { '@id'?: string }) => item['@id'] === id)
-  assert.equal(software?.['@type'], 'SoftwareSourceCode')
-  assert.equal(software.version, release.version)
-  assertResolves(id, origin)
 })
 
 test('the feed lists every post', () => {

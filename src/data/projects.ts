@@ -21,7 +21,7 @@ export const projects = [
     kind: 'Rust · microVMs · Experimental',
     description: 'Run OCI images in disposable Linux microVMs, from the terminal or from TypeScript, Python and Go.',
     articleDescription: 'Why I built Nestlet, and how one protobuf contract serves both gRPC and an embedded Rust runtime that TypeScript, Python and Go reach through FFI.',
-    website: 'https://luqueee.dev/docs/nestlet/',
+    website: 'https://tinfra.dev/nestlet/',
     websiteLabel: 'Documentation',
     repository: 'https://github.com/Luqueee/nestlet',
   },

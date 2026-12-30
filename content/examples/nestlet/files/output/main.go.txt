@@ -1,3 +1,0 @@
-written from memory
-uploaded script ran
-archive starts with gzip magic: true

@@ -1,6 +1,5 @@
 import { projects, type Project } from '../data/projects'
-import { docsLibraries } from '../data/docs'
-import type { DocsPage } from '../types/docs-page'
+import { projectSoftware } from '../data/software'
 
 export const siteUrl = 'https://luqueee.dev'
 export const socialImage = `${siteUrl}/og.png`
@@ -8,7 +7,7 @@ export const socialImage = `${siteUrl}/og.png`
 const author = { '@type': 'Person', '@id': `${siteUrl}/#person`, name: 'luqueee', url: `${siteUrl}/` }
 export const feedTitle = 'luqueee — Blog'
 
-export type PagePath = '/' | '/projects' | '/blog' | `/blog/${string}` | `/docs/${string}` | '/experience/kenabot' | Project['path']
+export type PagePath = '/' | '/projects' | '/blog' | `/blog/${string}` | '/experience/kenabot' | Project['path']
 export type BlogPost = { slug: string; title: string; description: string; date: string }
 export type PageMetadata = { title: string; description: string }
 
@@ -35,21 +34,15 @@ export const pages = {
   ])),
 } as Record<string, PageMetadata>
 
-export function pageMetadata(path: PagePath, posts: readonly BlogPost[] = [], docs: readonly DocsPage[] = []): PageMetadata {
-  const doc = docs.find((item) => path === item.path)
-  if (doc) {
-    const library = docsLibraries[doc.library].name
-    const title = `${doc.title} — ${library} docs — luqueee`
-    return { title: doc.seoTitle ?? title, description: doc.description }
-  }
+export function pageMetadata(path: PagePath, posts: readonly BlogPost[] = []): PageMetadata {
   const post = posts.find((item) => path === `/blog/${item.slug}`)
   return post
     ? { title: `${post.title} — Blog — luqueee`, description: post.description }
     : pages[path]
 }
 
-export function isPagePath(path: string, posts: readonly BlogPost[] = [], docs: readonly DocsPage[] = []): path is PagePath {
-  return Object.hasOwn(pages, path) || posts.some((post) => path === `/blog/${post.slug}`) || docs.some((doc) => path === doc.path)
+export function isPagePath(path: string, posts: readonly BlogPost[] = []): path is PagePath {
+  return Object.hasOwn(pages, path) || posts.some((post) => path === `/blog/${post.slug}`)
 }
 
 /** The one form every internal URL takes: a trailing slash, except on files. */
@@ -77,12 +70,11 @@ function breadcrumbs(...items: [string, PagePath][]) {
 }
 
 export function pageType(path: PagePath) {
-  return ['/projects/', '/experience/', '/blog/', '/docs/'].some((prefix) => path.startsWith(prefix)) ? 'article' : 'website'
+  return ['/projects/', '/experience/', '/blog/'].some((prefix) => path.startsWith(prefix)) ? 'article' : 'website'
 }
 
-export function structuredData(path: PagePath, posts: readonly BlogPost[] = [], docs: readonly DocsPage[] = []) {
-  const page = pageMetadata(path, posts, docs)
-  const doc = docs.find((item) => path === item.path)
+export function structuredData(path: PagePath, posts: readonly BlogPost[] = []) {
+  const page = pageMetadata(path, posts)
   const project = projects.find((item) => item.path === path)
   const post = posts.find((item) => path === `/blog/${item.slug}`)
   if (path === '/') {
@@ -124,7 +116,7 @@ export function structuredData(path: PagePath, posts: readonly BlogPost[] = [], 
   const article = {
     '@context': 'https://schema.org',
     '@id': `${pageUrl(path)}#article`,
-    headline: doc?.title ?? post?.title ?? page.title,
+    headline: post?.title ?? page.title,
     description: page.description,
     inLanguage: 'en',
     url: pageUrl(path),
@@ -134,24 +126,6 @@ export function structuredData(path: PagePath, posts: readonly BlogPost[] = [], 
   }
 
   if (path === '/experience/kenabot') return [{ ...article, '@type': 'Article' }]
-
-  if (doc) {
-    const library = `/docs/${doc.library}` as const
-    const { software } = docsLibraries[doc.library]
-    return [
-      {
-        ...article,
-        '@type': 'TechArticle',
-        isPartOf: { '@id': `${siteUrl}/#website` },
-        about: path === library ? software : { '@type': software['@type'], '@id': software['@id'], name: software.name, codeRepository: software.codeRepository },
-      },
-      breadcrumbs(
-        ['Home', '/'],
-        [`${docsLibraries[doc.library].name} docs`, library],
-        ...(path === library ? [] : [[doc.title, path] as [string, PagePath]]),
-      ),
-    ]
-  }
 
   if (path === '/blog') return [{
     '@context': 'https://schema.org',
@@ -168,7 +142,7 @@ export function structuredData(path: PagePath, posts: readonly BlogPost[] = [], 
   return [
     {
       '@context': 'https://schema.org',
-      ...(Object.hasOwn(docsLibraries, project!.slug) ? docsLibraries[project!.slug as keyof typeof docsLibraries].software : {
+      ...(Object.hasOwn(projectSoftware, project!.slug) ? projectSoftware[project!.slug as keyof typeof projectSoftware] : {
         '@type': 'SoftwareSourceCode',
         '@id': `${pageUrl(path)}#code`,
         name: project!.name,
@@ -201,8 +175,8 @@ export function notFoundMarkup() {
   ])
 }
 
-export function metadataMarkup(path: PagePath, posts: readonly BlogPost[] = [], docs: readonly DocsPage[] = []) {
-  const { title, description } = pageMetadata(path, posts, docs)
+export function metadataMarkup(path: PagePath, posts: readonly BlogPost[] = []) {
+  const { title, description } = pageMetadata(path, posts)
   const markdown = markdownUrl(path)
   const post = posts.find((item) => path === `/blog/${item.slug}`)
   return markup([
@@ -224,7 +198,7 @@ export function metadataMarkup(path: PagePath, posts: readonly BlogPost[] = [], 
     `<meta name="twitter:title" content="${escapeAttribute(title)}" />`,
     `<meta name="twitter:description" content="${escapeAttribute(description)}" />`,
     `<meta name="twitter:image" content="${socialImage}" />`,
-    `<script type="application/ld+json">${JSON.stringify(structuredData(path, posts, docs)).replaceAll('<', '\\u003c')}</script>`,
+    `<script type="application/ld+json">${JSON.stringify(structuredData(path, posts)).replaceAll('<', '\\u003c')}</script>`,
     feedLink,
     ...(markdown ? [`<link rel="alternate" type="text/markdown" href="${markdown}" />`] : []),
     ...(post ? [`<meta property="article:published_time" content="${post.date}" />`] : []),

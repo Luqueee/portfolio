@@ -1,2 +1,0 @@
-copied from the host
-written in the guest
