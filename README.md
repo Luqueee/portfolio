@@ -13,17 +13,17 @@ bun install
 bun run dev
 ```
 
-`bun run build` checks TypeScript, builds the client, and prerenders the routes defined in `src/app/routes.tsx`, including published blog posts and docs pages, into `dist/`. Pages have readable HTML before JavaScript executes. `bun run preview` serves the production output locally.
+`bun run build` checks TypeScript, builds the client, and prerenders the routes defined in `src/app/routes.tsx`, including published blog posts, into `dist/`. Pages have readable HTML before JavaScript executes. `bun run preview` serves the production output locally.
 
 ## Architecture and styling
 
 - `src/main.tsx`: browser bootstrap; hydrate known prerendered routes and render unknown-path fallbacks without hydrating unrelated HTML.
-- `src/app/`: shared route definitions, site layout, and client metadata updates. `routes.tsx` supplies browser routes and prerendering; `seo.ts` composes the published blog and docs catalogs with the metadata functions.
-- `src/pages/`: route-level Home, Projects, Blog, Docs, and article views.
-- `src/components/`: grouped by purpose: `blog/`, `docs/`, `diagrams/` (Mole, Kivgraph, Nestlet, Tinfra, Kenabot and shared primitives), `experience/`, `home/`, `shared/`, and `layout/`.
+- `src/app/`: shared route definitions, site layout, and client metadata updates. `routes.tsx` supplies browser routes and prerendering; `seo.ts` composes the published blog catalog with the metadata functions.
+- `src/pages/`: route-level Home, Projects, Blog, and article views.
+- `src/components/`: grouped by purpose: `blog/`, `diagrams/` (Mole, Kivgraph, Nestlet, Tinfra, Kenabot and shared primitives), `experience/`, `home/`, `shared/`, and `layout/`.
 - `src/data/`: project catalog, Markdown article imports, profile, technologies, experience, and contact links.
 - `src/hooks/`: route-driven scrolling and viewport reveal effects, with observer/listener cleanup and reduced-motion support.
-- `src/lib/seo.ts`: metadata and structured-data generation, parameterized by published blog posts and docs pages.
+- `src/lib/seo.ts`: metadata and structured-data generation, parameterized by published blog posts.
 - `content/projects/`: article content, independent of the presentation layer.
 
 Tailwind runs through `@tailwindcss/vite`; component styling lives in utility classes alongside the markup. `src/styles.css` contains the Tailwind import, shared `@theme` typography/color/easing tokens, global base styles, and keyframes/view transitions only. There is no component stylesheet or `@apply` layer. Project list class names remain semantic hooks, not styling selectors.
@@ -83,11 +83,11 @@ Language selection explains the adapter and its confidence boundary. The query s
 
 ## SEO and deployment
 
-See [Tinfra discovery operations](docs/discovery.md) for release checks, demo refreshes, old-domain redirects, indexing, event privacy and the repeatable assistant evaluation.
+Tinfra and Nestlet documentation is published at https://tinfra.dev/. `vercel.json` permanently redirects the old `/docs`, `/docs/tinfra/…` and `/docs/nestlet/…` URLs there. Keep those redirects: `tinfra.luqueee.dev`, published packages and search engines still point to them.
 
 - Canonical origin: `https://luqueee.dev`. Change `src/lib/seo.ts` and `public/robots.txt` if the domain changes; the build generates `dist/sitemap.xml` from the routes, with `lastmod` only for dated blog posts.
-- `src/lib/seo.ts` owns per-page titles, descriptions, Open Graph/Twitter metadata, and JSON-LD; `src/app/seo.ts` supplies the blog and docs catalogs to browser navigation and prerendering. Vite injects home metadata during development/build, then `scripts/prerender.ts` writes each page.
-- The build also writes, from the same content: `llms.txt`, `llms-full.txt`, `docs/<library>/llms.txt`, `docs/<library>/llms-full.txt`, `rss.xml`, `404.html` and an `index.md` next to every docs page, post, project and experience page (`src/app/publications.ts`). `vercel.json` serves the Markdown and full-text files with `X-Robots-Tag: noindex` so they do not compete with the HTML pages, and caches `/assets/` for a year.
+- `src/lib/seo.ts` owns per-page titles, descriptions, Open Graph/Twitter metadata, and JSON-LD; `src/app/seo.ts` supplies the blog catalog to browser navigation and prerendering. Vite injects home metadata during development/build, then `scripts/prerender.ts` writes each page.
+- The build also writes, from the same content: `llms.txt`, `llms-full.txt`, `rss.xml`, `404.html` and an `index.md` next to every post, project and experience page (`src/app/publications.ts`). `vercel.json` serves the Markdown and full-text files with `X-Robots-Tag: noindex` so they do not compete with the HTML pages, and caches `/assets/` for a year.
 - Internal links use the canonical trailing-slash form; import `Link` and `NavLink` from `src/components/shared/link.tsx`.
 - Run `bun run build` and then `bun test`: `tests/built-site.test.ts` checks titles, canonicals, JSON-LD, links, the sitemap, `llms.txt` and the feed in `dist/`.
 - `public/og.png` is the 1200×630 social preview rendered from `public/og.svg`. `public/robots.txt` points to the generated sitemap at `/sitemap.xml`.
@@ -115,37 +115,3 @@ Technology logos are served from [SVGL](https://svgl.app/), using dark-backgroun
 Write English articles as `content/blog/<slug>.md`. Each file starts with YAML frontmatter containing `title`, `description`, a quoted `date` in `YYYY-MM-DD` format, `tags`, and `draft`. Drafts are excluded from the site and production output; files committed to a public repository are still public. Use Markdown headings beginning with `##`, fenced code blocks with a language, quotes, lists, images, and GFM tables. Put article images in `public/images/blog/<slug>/`.
 
 The Vite blog plugin validates content and provides the published catalog to the shared routes. The production prerender writes the blog index, each article, their metadata, and a sitemap generated from the same routes.
-
-## Docs
-
-Library documentation lives in `content/docs/<library>/<slug>.md`, where the library is `tinfra` or `nestlet`; slugs may be nested. Tinfra docs are published at https://tinfra.dev/: a library with a `url` in `src/data/docs.ts` is validated but not built, and `vercel.json` permanently redirects `/docs` and `/docs/tinfra/…` there. `index.md` is served at `/docs/<library>` and every other file at `/docs/<library>/<slug>`. Each file starts with YAML frontmatter containing `title`, `description`, `group` (sidebar heading), and `order` (unique integer per library; it sets the sidebar and previous/next order). The body is GitHub Markdown without an h1, raw HTML, or MDX, with sections starting at `##`. Code fences accept a file name and marked lines, as in ```` ```ts title="users.test.ts" {3-4} ````. Link between pages with absolute `/docs/...` paths.
-
-The Vite docs plugin fails the build on invalid frontmatter, a duplicate `order`, or an internal docs link to a page that does not exist. Libraries are listed in `src/data/docs.ts`. Unlike the rest of the site, docs code blocks are light when the system is in light mode.
-
-### Nestlet docs
-
-- Guides do not state the current version: install commands are unpinned and point to the changelog. Write only fixed minimums, such as "host 0.7.6 or later". `src/data/nestlet-release.json` sets the version of the reference pages, the example checks and the structured data.
-- `content/docs/nestlet/changelog.md` is generated from the GitHub releases of `Luqueee/nestlet`: stable `v*` tags are the host and CLI, `sdks/typescript/v*` tags the SDKs. `.github/workflows/nestlet-changelog.yml` regenerates it hourly (or on manual dispatch) and commits to `main` when it changed; edit release notes, not the page. GitHub disables scheduled workflows after 60 days without repository activity.
-- Each example has one source under `content/examples/nestlet/<id>/`. An empty fence with `src="nestlet/<id>/<file>"` (and optionally `lines="4-12"`) includes it.
-- Consecutive fences with `tab="TypeScript"`, `"Python"`, `"Go"`, `"CLI"` (or `"Linux"`, `"macOS"`, `"Windows"`) render as one tab group.
-- `languages: [typescript, python, go, cli]` in the frontmatter lists a page in those `docs/nestlet/<language>/llms.txt` indexes; omit it for pages every language needs.
-- `[nestlet-demo:<id>]` on its own line renders `content/demos/nestlet-<id>/demo.json`. Its line ranges point into the examples, so recheck them after editing one.
-
-```sh
-bun scripts/nestlet-changelog.ts            # regenerate the changelog (GITHUB_TOKEN optional)
-bun scripts/nestlet-reference.ts            # regenerate the four reference pages from the published packages
-bun scripts/nestlet-reference.ts --check    # fail when they are outdated (CI)
-bun scripts/check-nestlet-examples.ts       # type-check and compile every example (CI)
-bun scripts/check-nestlet-examples.ts --run # also run them: needs KVM, never run in CI
-```
-
-All but the changelog also need npm, Python 3.11 or later and Go; all need network access. After a release, change `src/data/nestlet-release.json`, regenerate the reference and run the examples.
-
-### Measuring discovery
-
-Nothing here is measured by the build. After a deployment:
-
-- Google Search Console: verify `luqueee.dev`, submit `https://luqueee.dev/sitemap.xml` and watch queries and clicks for `/docs/nestlet/`.
-- Bing Webmaster Tools: verify the site, submit the sitemap, and read the AI Performance report for citations in Copilot answers.
-- Context7: register the docs so coding agents can query them, and recheck the entry after a release.
-- Traffic: count crawler requests (GPTBot, ClaudeBot, PerplexityBot and similar, from Vercel's request logs) separately from people arriving from an assistant (referrers such as `chatgpt.com` or `perplexity.ai`, in Web Analytics). A crawl is not a visit, and neither shows that an assistant recommended Nestlet.

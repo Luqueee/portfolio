@@ -1,22 +1,22 @@
 import { useSyncExternalStore } from 'react'
-import type { TabKind } from './fences'
 
+const storageKey = 'code-tab'
 const listeners = new Set<() => void>()
 // Holds the choice when localStorage is blocked.
-const memory: Partial<Record<TabKind, string>> = {}
+let memory: string | undefined
 
-function read(kind: TabKind) {
+function read() {
   try {
-    return memory[kind] ?? localStorage.getItem(`docs-tab-${kind}`) ?? ''
+    return memory ?? localStorage.getItem(storageKey) ?? ''
   } catch {
-    return memory[kind] ?? ''
+    return memory ?? ''
   }
 }
 
-export function chooseTab(kind: TabKind, name: string) {
-  memory[kind] = name
+export function chooseTab(name: string) {
+  memory = name
   try {
-    localStorage.setItem(`docs-tab-${kind}`, name)
+    localStorage.setItem(storageKey, name)
   } catch {
     // The choice still holds for this visit.
   }
@@ -29,9 +29,9 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * The reader's tab for this kind, shared by every group. `undefined` while prerendering and
+ * The reader's tab, shared by every group. `undefined` while prerendering and
  * hydrating, so both render every variant; `''` once mounted with nothing chosen yet.
  */
-export function useTabChoice(kind: TabKind) {
-  return useSyncExternalStore<string | undefined>(subscribe, () => read(kind), () => undefined)
+export function useTabChoice() {
+  return useSyncExternalStore<string | undefined>(subscribe, read, () => undefined)
 }

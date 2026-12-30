@@ -1,3 +1,0 @@
-pulled hello-world:latest
-Hello from Docker!
-exit code: 0

@@ -30,6 +30,21 @@
       "source": "/docs/tinfra/:file((?:[a-z0-9-]+/)+index\\.md)",
       "destination": "https://tinfra.dev/:file",
       "permanent": true
+    },
+    {
+      "source": "/docs/nestlet{/index.html}?{/}?",
+      "destination": "https://tinfra.dev/nestlet/",
+      "permanent": true
+    },
+    {
+      "source": "/docs/nestlet/:file((?:[a-z0-9-]+/)*(?:index\\.md|llms\\.txt|llms-full\\.txt))",
+      "destination": "https://tinfra.dev/nestlet/:file",
+      "permanent": true
+    },
+    {
+      "source": "/docs/nestlet/:slug([a-z0-9-]+(?:/[a-z0-9-]+)*){/index.html}?{/}?",
+      "destination": "https://tinfra.dev/nestlet/:slug/",
+      "permanent": true
     }
   ],
   "headers": [

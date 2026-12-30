@@ -1,2 +1,0 @@
-no network
-reached https://github.com

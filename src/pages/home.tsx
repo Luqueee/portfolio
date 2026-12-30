@@ -39,10 +39,10 @@ export function Home() {
               </svg>
               <span className="-rotate-3">my favourite part</span>
             </span>
-          </span> <span className="max-[560px]:block">and design React applications.</span>
+          </span> <span className="max-[560px]:block">and backend services.</span>
         </Lead>
         <div className="text-[15px] leading-[1.9] motion-ready:motion-safe:animate-rise-in motion-ready:motion-safe:[animation-delay:.29s]">
-          <p className="mb-[18px]">At KenaBot, I work on the dashboard and the services behind it. My own projects help me work on remote machines and give coding agents a map of my code.</p>
+          <p className="mb-[18px]">At KenaBot, I work on the dashboard and the services behind it. My own projects help me work on remote machines and give coding agents a map of my code. I also like designing frontend architecture.</p>
           <p className="mb-[24px]">I mostly use <TechnologyLabel name="React" inline />, <TechnologyLabel name="TypeScript" inline /> and <TechnologyLabel name="Go" inline />.</p>
           <div className="flex gap-[28px] font-semibold text-heading">
             <Link to="/projects" viewTransition className="hover:text-accent">Projects <ArrowUpRight size={15} className="inline align-[-2px] text-accent" /></Link>

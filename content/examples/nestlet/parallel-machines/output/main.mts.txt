@@ -1,3 +1,0 @@
-alpine: alpine
-debian: debian
-ubuntu: ubuntu
