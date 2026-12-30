@@ -8,6 +8,18 @@ order: 75
 
 Stable releases, newest first. The SDKs and the host with its CLI are released separately, each with its own version numbers. Before 1.0, a minor release can break compatibility. This page is generated from the [releases on GitHub](https://github.com/Luqueee/nestlet/releases).
 
+## SDK 0.9.6
+
+2026-12-30 · npm, PyPI and Go · [Release on GitHub](https://github.com/Luqueee/nestlet/releases/tag/sdks/typescript/v0.9.6)
+
+- **Fixed:** stop image machines that have a shared directory ([#287](https://github.com/Luqueee/nestlet/pull/287))
+
+## Host and CLI 0.7.13
+
+2026-12-30 · `nestlet` and `nestletd` · [Release on GitHub](https://github.com/Luqueee/nestlet/releases/tag/v0.7.13)
+
+- **Fixed:** stop image machines that have a shared directory ([#287](https://github.com/Luqueee/nestlet/pull/287))
+
 ## SDK 0.9.5
 
 2026-12-30 · npm, PyPI and Go · [Release on GitHub](https://github.com/Luqueee/nestlet/releases/tag/sdks/typescript/v0.9.5)
