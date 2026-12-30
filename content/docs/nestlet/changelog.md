@@ -8,6 +8,20 @@ order: 75
 
 Stable releases, newest first. The SDKs and the host with its CLI are released separately, each with its own version numbers. Before 1.0, a minor release can break compatibility. This page is generated from the [releases on GitHub](https://github.com/Luqueee/nestlet/releases).
 
+## Host and CLI 0.7.12
+
+2026-12-29 · `nestlet` and `nestletd` · [Release on GitHub](https://github.com/Luqueee/nestlet/releases/tag/v0.7.12)
+
+- **Faster:** continue as soon as qemu-img exits ([#283](https://github.com/Luqueee/nestlet/pull/283))
+- **Faster:** start image machines faster with the qboot firmware (host 0.7.12) ([#284](https://github.com/Luqueee/nestlet/pull/284))
+
+## SDK 0.9.4
+
+2026-12-29 · npm, PyPI and Go · [Release on GitHub](https://github.com/Luqueee/nestlet/releases/tag/sdks/typescript/v0.9.4)
+
+- **Fixed:** keep file capabilities of image files ([#279](https://github.com/Luqueee/nestlet/pull/279))
+- **Faster:** start machines about three times faster and return from exec at once ([#280](https://github.com/Luqueee/nestlet/pull/280))
+
 ## Host and CLI 0.7.11
 
 2026-12-29 · `nestlet` and `nestletd` · [Release on GitHub](https://github.com/Luqueee/nestlet/releases/tag/v0.7.11)
